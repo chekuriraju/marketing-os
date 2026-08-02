@@ -1,8 +1,7 @@
 import os
-import requests
-from typing import Dict, Any
+from typing import Any, Dict
 
-SENDGRID_API_KEY = os.getenv("SENDGRID_API_KEY")
+import requests
 
 SENDGRID_SEND_EMAIL_SPEC = {
     "name": "sendgrid_send_email",
@@ -21,7 +20,8 @@ SENDGRID_SEND_EMAIL_SPEC = {
 }
 
 def sendgrid_send_email(args: Dict[str, Any]) -> Dict[str, Any]:
-    if not SENDGRID_API_KEY:
+    api_key = os.getenv("SENDGRID_API_KEY")
+    if not api_key:
         return {"status": "error", "message": "SENDGRID_API_KEY not set"}
 
     url = "https://api.sendgrid.com/v3/mail/send"
@@ -46,7 +46,10 @@ def sendgrid_send_email(args: Dict[str, Any]) -> Dict[str, Any]:
         "Content-Type": "application/json"
     }
 
-    r = requests.post(url, json=payload, headers=headers)
+    try:
+        r = requests.post(url, json=payload, headers=headers)
+    except requests.RequestException as exc:
+        return {"status": "error", "message": str(exc)}
 
     if r.status_code in [200, 202]:
         return {"status": "success", "message": "Email sent"}

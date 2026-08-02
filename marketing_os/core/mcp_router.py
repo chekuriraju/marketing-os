@@ -1,20 +1,29 @@
-from fastapi import APIRouter, Request
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
 from .tool_registry import ToolRegistry
+
+
+class MCPRequest(BaseModel):
+    type: str
+    tool: Optional[str] = None
+    arguments: Optional[Dict[str, Any]] = None
+
 
 router = APIRouter()
 registry = ToolRegistry()
 
-@router.post("/mcp")
-async def mcp_handler(request: Request):
-    body = await request.json()
-    req_type = body.get("type")
 
-    if req_type == "list_tools":
+@router.post("/mcp")
+async def mcp_handler(body: MCPRequest):
+    if body.type == "list_tools":
         return {"tools": registry.list_tools()}
 
-    if req_type == "call_tool":
-        tool_name = body.get("tool")
-        args = body.get("arguments", {})
-        return registry.call_tool(tool_name, args)
+    if body.type == "call_tool":
+        if not body.tool:
+            raise HTTPException(status_code=400, detail="Missing tool name for call_tool request")
+        return registry.call_tool(body.tool, body.arguments or {})
 
-    return {"error": "Unknown MCP request type"}
+    raise HTTPException(status_code=400, detail="Unknown MCP request type")

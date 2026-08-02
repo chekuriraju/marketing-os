@@ -31,7 +31,7 @@ curl http://localhost:4000/
 
 ## API — POST /mcp
 
-All tool calls go through a single endpoint: `POST /mcp`
+All tool calls go through a single endpoint: `POST /mcp`. This supports Claude-style tool execution by using `type: "list_tools"` to discover available tools and `type: "call_tool"` to execute a selected tool.
 
 ### `sendgrid_send_email`
 
