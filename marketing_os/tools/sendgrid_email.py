@@ -42,7 +42,7 @@ def sendgrid_send_email(args: Dict[str, Any]) -> Dict[str, Any]:
         payload["content"].append({"type": "text/plain", "value": text_body})
 
     headers = {
-        "Authorization": f"Bearer {SENDGRID_API_KEY}",
+        "Authorization": f"Bearer {api_key}",
         "Content-Type": "application/json"
     }
 
@@ -66,3 +66,5 @@ def register_sendgrid_tools(registry):
         spec=SENDGRID_SEND_EMAIL_SPEC,
         handler=sendgrid_send_email
     )
+
+
