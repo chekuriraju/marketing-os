@@ -6,6 +6,11 @@ from marketing_os.tools.sendgrid_email import (
     sendgrid_get_stats,
     sendgrid_get_suppressions,
     sendgrid_send_email,
+    sendgrid_get_events,
+    sendgrid_get_events_by_email,
+    sendgrid_get_event_stats,
+    sendgrid_clear_events,
+    get_event_manager,
 )
 
 
@@ -155,7 +160,223 @@ def test_sendgrid_list_contacts(monkeypatch):
 
 def test_sendgrid_webhook_endpoint():
     client = TestClient(app)
-    payload = [{"email": "test@example.com", "event": "open"}]
+    payload = [{"email": "test@example.com", "event": "open", "timestamp": 1234567890}]
     response = client.post("/sendgrid/webhook", json=payload)
     assert response.status_code == 200
-    assert response.json() == {"status": "accepted", "received": 1}
+    result = response.json()
+    assert result["status"] == "accepted"
+    assert result["received"] == 1
+    assert result["processed"] == 1
+    assert result["total_stored"] == 1
+
+
+def test_sendgrid_webhook_invalid_payload():
+    client = TestClient(app)
+    # Clear any existing events first
+    client.delete("/sendgrid/events")
+    payload = {"email": "test@example.com", "event": "open"}  # Not a list
+    response = client.post("/sendgrid/webhook", json=payload)
+    # FastAPI returns 422 for validation errors when body doesn't match expected type
+    assert response.status_code in [400, 422]
+
+
+def test_sendgrid_webhook_multiple_events():
+    client = TestClient(app)
+    # Clear any existing events first
+    client.delete("/sendgrid/events")
+    payload = [
+        {"email": "test1@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test2@example.com", "event": "click", "timestamp": 1234567891},
+        {"email": "test3@example.com", "event": "bounce", "timestamp": 1234567892}
+    ]
+    response = client.post("/sendgrid/webhook", json=payload)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["received"] == 3
+    assert result["processed"] == 3
+    assert result["total_stored"] == 3
+
+
+def test_sendgrid_webhook_invalid_event():
+    client = TestClient(app)
+    # Clear any existing events first
+    client.delete("/sendgrid/events")
+    payload = [{"email": "test@example.com", "event": "invalid_event", "timestamp": 1234567890}]
+    response = client.post("/sendgrid/webhook", json=payload)
+    assert response.status_code == 200
+    result = response.json()
+    assert result["received"] == 1
+    assert result["processed"] == 0  # Invalid event should not be processed
+    assert result["total_stored"] == 0
+
+
+def test_sendgrid_get_events_empty():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    result = sendgrid_get_events({})
+    assert result["status"] == "success"
+    assert result["count"] == 0
+    assert result["events"] == []
+
+
+def test_sendgrid_get_events_with_data():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    
+    # Add some test events
+    test_events = [
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567890, "sg_event_id": "abc123"},
+        {"email": "test@example.com", "event": "click", "timestamp": 1234567891, "sg_event_id": "def456"}
+    ]
+    manager.process_events(test_events)
+    
+    result = sendgrid_get_events({"limit": 10})
+    assert result["status"] == "success"
+    assert result["count"] == 2
+    assert len(result["events"]) == 2
+
+
+def test_sendgrid_get_events_by_type():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    
+    # Add test events of different types
+    test_events = [
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test@example.com", "event": "click", "timestamp": 1234567891},
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567892}
+    ]
+    manager.process_events(test_events)
+    
+    result = sendgrid_get_events({"event_type": "open"})
+    assert result["status"] == "success"
+    assert result["count"] == 2
+    
+    result_click = sendgrid_get_events({"event_type": "click"})
+    assert result_click["count"] == 1
+
+
+def test_sendgrid_get_events_by_email():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    
+    # Add test events for different emails
+    test_events = [
+        {"email": "test1@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test2@example.com", "event": "open", "timestamp": 1234567891},
+        {"email": "test1@example.com", "event": "click", "timestamp": 1234567892}
+    ]
+    manager.process_events(test_events)
+    
+    result = sendgrid_get_events_by_email({"email": "test1@example.com"})
+    assert result["status"] == "success"
+    assert result["count"] == 2
+    assert result["email"] == "test1@example.com"
+
+
+def test_sendgrid_get_event_stats():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    
+    # Add test events
+    test_events = [
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test@example.com", "event": "click", "timestamp": 1234567891},
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567892}
+    ]
+    manager.process_events(test_events)
+    
+    result = sendgrid_get_event_stats({})
+    assert result["status"] == "success"
+    assert result["stats"]["total_events"] == 3
+    assert result["stats"]["by_type"]["open"] == 2
+    assert result["stats"]["by_type"]["click"] == 1
+
+
+def test_sendgrid_clear_events():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    
+    # Add test events
+    test_events = [
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test@example.com", "event": "click", "timestamp": 1234567891}
+    ]
+    manager.process_events(test_events)
+    
+    # Clear all events
+    result = sendgrid_clear_events({})
+    assert result["status"] == "success"
+    assert result["cleared"] == 2
+    
+    # Verify events are cleared
+    assert manager.get_event_count() == 0
+
+
+def test_sendgrid_clear_events_by_type():
+    manager = get_event_manager()
+    manager.clear_events()  # Ensure clean state
+    
+    # Add test events
+    test_events = [
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test@example.com", "event": "click", "timestamp": 1234567891},
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567892}
+    ]
+    manager.process_events(test_events)
+    
+    # Clear only open events
+    result = sendgrid_clear_events({"event_type": "open"})
+    assert result["status"] == "success"
+    assert result["cleared"] == 2
+    
+    # Verify only click events remain
+    assert manager.get_event_count() == 1
+    remaining_events = manager.get_events()
+    assert remaining_events[0]["event_type"] == "click"
+
+
+def test_sendgrid_events_api_endpoints():
+    client = TestClient(app)
+    
+    # Clear any existing events
+    client.delete("/sendgrid/events")
+    
+    # Add events via webhook
+    payload = [
+        {"email": "test@example.com", "event": "open", "timestamp": 1234567890},
+        {"email": "test@example.com", "event": "click", "timestamp": 1234567891}
+    ]
+    client.post("/sendgrid/webhook", json=payload)
+    
+    # Test GET /sendgrid/events
+    response = client.get("/sendgrid/events")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["status"] == "success"
+    assert result["count"] == 2
+    
+    # Test GET /sendgrid/events with event_type filter
+    response = client.get("/sendgrid/events?event_type=open")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["count"] == 1
+    
+    # Test GET /sendgrid/events/email/{email}
+    response = client.get("/sendgrid/events/email/test@example.com")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["count"] == 2
+    assert result["email"] == "test@example.com"
+    
+    # Test GET /sendgrid/events/stats
+    response = client.get("/sendgrid/events/stats")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["stats"]["total_events"] == 2
+    
+    # Test DELETE /sendgrid/events
+    response = client.delete("/sendgrid/events")
+    assert response.status_code == 200
+    result = response.json()
+    assert result["cleared"] == 2

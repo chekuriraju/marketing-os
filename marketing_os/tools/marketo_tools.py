@@ -388,9 +388,9 @@ def register_marketo_tools(registry):
         "List forms in the Marketo instance. Filter by approval status and paginate with maxReturn/offset.",
         _build_json_schema(
             {
-                "maxReturn": {"type": "number", "description": "Maximum forms to return."},
-                "offset": {"type": "number", "description": "Result pagination offset."},
-                "status": {"type": "string", "enum": ["approved", "draft"], "description": "Form approval status filter."},
+                "maxReturn": {"type": "number", "description": "Maximum forms to return", "example": 50},
+                "offset": {"type": "number", "description": "Result pagination offset", "example": 0},
+                "status": {"type": "string", "enum": ["approved", "draft"], "description": "Form approval status filter", "example": "approved"},
             }
         ),
         _handle_marketo_get_forms,
@@ -399,7 +399,10 @@ def register_marketo_tools(registry):
         registry,
         "marketo_get_form_by_id",
         "Retrieve a single form by numeric ID.",
-        _build_json_schema({"formId": {"type": "number"}}, ["formId"]),
+        _build_json_schema(
+            {"formId": {"type": "number", "description": "Form numeric ID", "example": 1234}}, 
+            ["formId"]
+        ),
         _handle_marketo_get_form_by_id,
     )
     _register_marketo_tool(
@@ -408,10 +411,10 @@ def register_marketo_tools(registry):
         "Clone an existing Marketo form into a destination folder.",
         _build_json_schema(
             {
-                "formId": {"type": "number"},
-                "name": {"type": "string"},
-                "description": {"type": "string"},
-                "folderId": {"type": "number"},
+                "formId": {"type": "number", "description": "Source form ID to clone", "example": 1234},
+                "name": {"type": "string", "description": "Name for the cloned form", "example": "Cloned Form Name"},
+                "description": {"type": "string", "description": "Description for the cloned form", "example": "Description of cloned form"},
+                "folderId": {"type": "number", "description": "Destination folder ID", "example": 567},
             },
             ["formId", "name", "folderId"],
         ),
@@ -423,8 +426,8 @@ def register_marketo_tools(registry):
         "Approve a draft Marketo form.",
         _build_json_schema(
             {
-                "formId": {"type": "number"},
-                "comment": {"type": "string"},
+                "formId": {"type": "number", "description": "Form ID to approve", "example": 1234},
+                "comment": {"type": "string", "description": "Approval comment", "example": "Approved for production use"},
             },
             ["formId"],
         ),
@@ -433,11 +436,11 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_smart_lists",
-        "List Marketo smart lists.",
+        "List Marketo smart lists with pagination support.",
         _build_json_schema(
             {
-                "maxReturn": {"type": "number"},
-                "offset": {"type": "number"},
+                "maxReturn": {"type": "number", "description": "Maximum smart lists to return", "example": 50},
+                "offset": {"type": "number", "description": "Pagination offset", "example": 0},
             }
         ),
         _handle_marketo_get_smart_lists,
@@ -446,17 +449,20 @@ def register_marketo_tools(registry):
         registry,
         "marketo_get_smart_list_by_id",
         "Retrieve a single smart list by numeric ID.",
-        _build_json_schema({"smartListId": {"type": "number"}}, ["smartListId"]),
+        _build_json_schema(
+            {"smartListId": {"type": "number", "description": "Smart list numeric ID", "example": 1234}}, 
+            ["smartListId"]
+        ),
         _handle_marketo_get_smart_list_by_id,
     )
     _register_marketo_tool(
         registry,
         "marketo_get_channels",
-        "List Marketo channels.",
+        "List Marketo channels with pagination support.",
         _build_json_schema(
             {
-                "maxReturn": {"type": "number"},
-                "offset": {"type": "number"},
+                "maxReturn": {"type": "number", "description": "Maximum channels to return", "example": 50},
+                "offset": {"type": "number", "description": "Pagination offset", "example": 0},
             }
         ),
         _handle_marketo_get_channels,
@@ -465,19 +471,22 @@ def register_marketo_tools(registry):
         registry,
         "marketo_get_channel_by_id",
         "Retrieve a Marketo channel by numeric ID.",
-        _build_json_schema({"channelId": {"type": "number"}}, ["channelId"]),
+        _build_json_schema(
+            {"channelId": {"type": "number", "description": "Channel numeric ID", "example": 1234}}, 
+            ["channelId"]
+        ),
         _handle_marketo_get_channel_by_id,
     )
     _register_marketo_tool(
         registry,
         "marketo_create_channel",
-        "Create a new Marketo channel.",
+        "Create a new Marketo channel for organizing marketing activities.",
         _build_json_schema(
             {
-                "name": {"type": "string"},
-                "description": {"type": "string"},
-                "type": {"type": "string"},
-                "applicationId": {"type": "number"},
+                "name": {"type": "string", "description": "Channel name", "example": "Email"},
+                "description": {"type": "string", "description": "Channel description", "example": "Email marketing channel"},
+                "type": {"type": "string", "description": "Channel type", "example": "Email"},
+                "applicationId": {"type": "number", "description": "Application ID", "example": 1001},
             },
             ["name", "type"],
         ),
@@ -489,11 +498,11 @@ def register_marketo_tools(registry):
         "Update an existing Marketo channel.",
         _build_json_schema(
             {
-                "channelId": {"type": "number"},
-                "name": {"type": "string"},
-                "description": {"type": "string"},
-                "type": {"type": "string"},
-                "applicationId": {"type": "number"},
+                "channelId": {"type": "number", "description": "Channel ID to update", "example": 1234},
+                "name": {"type": "string", "description": "Updated channel name", "example": "Updated Email"},
+                "description": {"type": "string", "description": "Updated channel description", "example": "Updated description"},
+                "type": {"type": "string", "description": "Updated channel type", "example": "Email"},
+                "applicationId": {"type": "number", "description": "Updated application ID", "example": 1001},
             },
             ["channelId"],
         ),
@@ -502,18 +511,21 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_delete_channel",
-        "Delete a Marketo channel by ID.",
-        _build_json_schema({"channelId": {"type": "number"}}, ["channelId"]),
+        "Delete a Marketo channel by ID. Use with caution - this cannot be undone.",
+        _build_json_schema(
+            {"channelId": {"type": "number", "description": "Channel ID to delete", "example": 1234}}, 
+            ["channelId"]
+        ),
         _handle_marketo_delete_channel,
     )
     _register_marketo_tool(
         registry,
         "marketo_get_lead_by_id",
-        "Retrieve a Marketo lead by its numeric ID.",
+        "Retrieve a Marketo lead by its numeric ID with optional field selection.",
         _build_json_schema(
             {
-                "leadId": {"type": "number"},
-                "fields": {"type": "array", "items": {"type": "string"}},
+                "leadId": {"type": "number", "description": "Lead numeric ID", "example": 1234},
+                "fields": {"type": "array", "items": {"type": "string"}, "description": "List of field names to retrieve", "example": ["firstName", "lastName", "email", "company"]},
             },
             ["leadId"],
         ),
@@ -522,11 +534,11 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_lead_by_email",
-        "Look up a Marketo lead by email address.",
+        "Look up a Marketo lead by email address with optional field selection.",
         _build_json_schema(
             {
-                "email": {"type": "string", "format": "email"},
-                "fields": {"type": "array", "items": {"type": "string"}},
+                "email": {"type": "string", "format": "email", "description": "Lead email address", "example": "lead@example.com"},
+                "fields": {"type": "array", "items": {"type": "string"}, "description": "List of field names to retrieve", "example": ["firstName", "lastName", "company"]},
             },
             ["email"],
         ),
@@ -535,32 +547,33 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_create_or_update_lead",
-        "Bulk create or update Marketo leads.",
+        "Bulk create or update Marketo leads. Supports deduplication and partition assignment.",
         _build_json_schema(
             {
                 "input": {
                     "type": "array",
+                    "description": "Array of lead data to create/update",
                     "items": {
                         "type": "object",
                         "properties": {
-                            "email": {"type": "string", "format": "email"},
-                            "firstName": {"type": "string"},
-                            "lastName": {"type": "string"},
-                            "company": {"type": "string"},
-                            "title": {"type": "string"},
-                            "phone": {"type": "string"},
+                            "email": {"type": "string", "format": "email", "example": "newlead@example.com"},
+                            "firstName": {"type": "string", "example": "John"},
+                            "lastName": {"type": "string", "example": "Doe"},
+                            "company": {"type": "string", "example": "Acme Corp"},
+                            "title": {"type": "string", "example": "Marketing Manager"},
+                            "phone": {"type": "string", "example": "+1-555-0123"},
                             "address": {"type": "string"},
-                            "city": {"type": "string"},
-                            "state": {"type": "string"},
-                            "zipCode": {"type": "string"},
-                            "country": {"type": "string"},
-                            "website": {"type": "string"},
+                            "city": {"type": "string", "example": "San Francisco"},
+                            "state": {"type": "string", "example": "CA"},
+                            "zipCode": {"type": "string", "example": "94102"},
+                            "country": {"type": "string", "example": "USA"},
+                            "website": {"type": "string", "example": "https://example.com"},
                             "customFields": {"type": "object"},
                         },
                     },
                 },
-                "lookupField": {"type": "string", "enum": ["email", "id", "cookie"]},
-                "partitionName": {"type": "string"},
+                "lookupField": {"type": "string", "description": "Field to use for deduplication", "example": "email"},
+                "partitionName": {"type": "string", "description": "Marketo partition name", "example": "Default Partition"},
             },
             ["input"],
         ),
@@ -569,20 +582,23 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_delete_lead",
-        "Permanently delete a Marketo lead by ID.",
-        _build_json_schema({"leadId": {"type": "number"}}, ["leadId"]),
+        "Permanently delete a Marketo lead by ID. Use with caution - this cannot be undone.",
+        _build_json_schema(
+            {"leadId": {"type": "number", "description": "Lead ID to delete", "example": 1234}}, 
+            ["leadId"]
+        ),
         _handle_marketo_delete_lead,
     )
     _register_marketo_tool(
         registry,
         "marketo_get_lead_activities",
-        "Fetch activities for a Marketo lead.",
+        "Fetch activities for a Marketo lead with pagination support.",
         _build_json_schema(
             {
-                "leadId": {"type": "number"},
-                "activityTypeIds": {"type": "array", "items": {"type": "number"}},
-                "nextPageToken": {"type": "string"},
-                "batchSize": {"type": "number"},
+                "leadId": {"type": "number", "description": "Lead ID to query activities for", "example": 1234},
+                "activityTypeIds": {"type": "array", "items": {"type": "number"}, "description": "Activity type IDs to filter", "example": [1, 2, 3]},
+                "nextPageToken": {"type": "string", "description": "Pagination token", "example": "abc123"},
+                "batchSize": {"type": "number", "description": "Batch size for pagination", "example": 100},
             },
             ["leadId"],
         ),
@@ -591,13 +607,13 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_lead_changes",
-        "Fetch field-change history for a Marketo lead.",
+        "Fetch field-change history for a Marketo lead with pagination support.",
         _build_json_schema(
             {
-                "leadId": {"type": "number"},
-                "fields": {"type": "array", "items": {"type": "string"}},
-                "nextPageToken": {"type": "string"},
-                "batchSize": {"type": "number"},
+                "leadId": {"type": "number", "description": "Lead ID to query changes for", "example": 1234},
+                "fields": {"type": "array", "items": {"type": "string"}, "description": "Field names to track changes for", "example": ["firstName", "lastName", "email"]},
+                "nextPageToken": {"type": "string", "description": "Pagination token", "example": "abc123"},
+                "batchSize": {"type": "number", "description": "Batch size for pagination", "example": 100},
             },
             ["leadId"],
         ),
@@ -606,12 +622,12 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_lead_lists",
-        "List static lists that a Marketo lead belongs to.",
+        "List static lists that a Marketo lead belongs to with pagination support.",
         _build_json_schema(
             {
-                "leadId": {"type": "number"},
-                "batchSize": {"type": "number"},
-                "nextPageToken": {"type": "string"},
+                "leadId": {"type": "number", "description": "Lead ID to query lists for", "example": 1234},
+                "batchSize": {"type": "number", "description": "Batch size for pagination", "example": 100},
+                "nextPageToken": {"type": "string", "description": "Pagination token", "example": "abc123"},
             },
             ["leadId"],
         ),
@@ -620,11 +636,11 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_add_lead_to_list",
-        "Add leads to a static Marketo list.",
+        "Add leads to a static Marketo list in bulk.",
         _build_json_schema(
             {
-                "listId": {"type": "number"},
-                "leadIds": {"type": "array", "items": {"type": "number"}},
+                "listId": {"type": "number", "description": "List ID to add leads to", "example": 567},
+                "leadIds": {"type": "array", "items": {"type": "number"}, "description": "Array of lead IDs to add", "example": [1234, 5678, 9012]},
             },
             ["listId", "leadIds"],
         ),
@@ -633,11 +649,11 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_remove_lead_from_list",
-        "Remove leads from a static Marketo list.",
+        "Remove leads from a static Marketo list in bulk.",
         _build_json_schema(
             {
-                "listId": {"type": "number"},
-                "leadIds": {"type": "array", "items": {"type": "number"}},
+                "listId": {"type": "number", "description": "List ID to remove leads from", "example": 567},
+                "leadIds": {"type": "array", "items": {"type": "number"}, "description": "Array of lead IDs to remove", "example": [1234, 5678, 9012]},
             },
             ["listId", "leadIds"],
         ),
@@ -646,15 +662,15 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_programs",
-        "List Marketo programs.",
+        "List Marketo programs with filtering and pagination support.",
         _build_json_schema(
             {
-                "maxReturn": {"type": "number"},
-                "offset": {"type": "number"},
-                "filterType": {"type": "string", "enum": ["id", "programType", "folder", "tag"]},
-                "filterValues": {"type": "string"},
-                "earliestUpdatedAt": {"type": "string"},
-                "latestUpdatedAt": {"type": "string"},
+                "maxReturn": {"type": "number", "description": "Maximum programs to return", "example": 200},
+                "offset": {"type": "number", "description": "Pagination offset", "example": 0},
+                "filterType": {"type": "string", "enum": ["id", "programType", "folder", "tag"], "description": "Filter type", "example": "programType"},
+                "filterValues": {"type": "string", "description": "Filter values", "example": "Email"},
+                "earliestUpdatedAt": {"type": "string", "description": "Earliest update timestamp filter", "example": "2026-01-01T00:00:00Z"},
+                "latestUpdatedAt": {"type": "string", "description": "Latest update timestamp filter", "example": "2026-12-31T23:59:59Z"},
             }
         ),
         _handle_marketo_get_programs,
@@ -663,19 +679,22 @@ def register_marketo_tools(registry):
         registry,
         "marketo_get_program_by_id",
         "Retrieve a Marketo program by ID.",
-        _build_json_schema({"programId": {"type": "number"}}, ["programId"]),
+        _build_json_schema(
+            {"programId": {"type": "number", "description": "Program numeric ID", "example": 1234}}, 
+            ["programId"]
+        ),
         _handle_marketo_get_program_by_id,
     )
     _register_marketo_tool(
         registry,
         "marketo_clone_program",
-        "Clone a Marketo program into a folder.",
+        "Clone a Marketo program into a destination folder.",
         _build_json_schema(
             {
-                "programId": {"type": "number"},
-                "name": {"type": "string"},
-                "folderId": {"type": "number"},
-                "description": {"type": "string"},
+                "programId": {"type": "number", "description": "Source program ID to clone", "example": 1234},
+                "name": {"type": "string", "description": "Name for the cloned program", "example": "Q2 Campaign Clone"},
+                "folderId": {"type": "number", "description": "Destination folder ID", "example": 567},
+                "description": {"type": "string", "description": "Description for the cloned program", "example": "Cloned program for Q2"},
             },
             ["programId", "name", "folderId"],
         ),
@@ -684,13 +703,13 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_program_members",
-        "List members of a Marketo program.",
+        "List members of a Marketo program with field selection and pagination.",
         _build_json_schema(
             {
-                "programId": {"type": "number"},
-                "fields": {"type": "array", "items": {"type": "string"}},
-                "batchSize": {"type": "number"},
-                "nextPageToken": {"type": "string"},
+                "programId": {"type": "number", "description": "Program ID to query members for", "example": 1234},
+                "fields": {"type": "array", "items": {"type": "string"}, "description": "Field names to retrieve", "example": ["firstName", "lastName", "email"]},
+                "batchSize": {"type": "number", "description": "Batch size for pagination", "example": 200},
+                "nextPageToken": {"type": "string", "description": "Pagination token", "example": "abc123"},
             },
             ["programId"],
         ),
@@ -699,12 +718,12 @@ def register_marketo_tools(registry):
     _register_marketo_tool(
         registry,
         "marketo_get_emails",
-        "List Marketo email assets.",
+        "List Marketo email assets with filtering and pagination support.",
         _build_json_schema(
             {
-                "maxReturn": {"type": "number"},
-                "offset": {"type": "number"},
-                "status": {"type": "string", "enum": ["approved", "draft"]},
+                "maxReturn": {"type": "number", "description": "Maximum emails to return", "example": 50},
+                "offset": {"type": "number", "description": "Pagination offset", "example": 0},
+                "status": {"type": "string", "enum": ["approved", "draft"], "description": "Email status filter", "example": "approved"},
             }
         ),
         _handle_marketo_get_emails,
@@ -713,19 +732,22 @@ def register_marketo_tools(registry):
         registry,
         "marketo_get_email_by_id",
         "Retrieve a Marketo email asset by ID.",
-        _build_json_schema({"emailId": {"type": "number"}}, ["emailId"]),
+        _build_json_schema(
+            {"emailId": {"type": "number", "description": "Email numeric ID", "example": 1234}}, 
+            ["emailId"]
+        ),
         _handle_marketo_get_email_by_id,
     )
     _register_marketo_tool(
         registry,
         "marketo_send_sample_email",
-        "Send a sample email from a Marketo email asset.",
+        "Send a sample email from a Marketo email asset for testing.",
         _build_json_schema(
             {
-                "emailId": {"type": "number"},
-                "emailAddress": {"type": "string", "format": "email"},
-                "textOnly": {"type": "boolean"},
-                "leadId": {"type": "number"},
+                "emailId": {"type": "number", "description": "Email ID to send", "example": 1234},
+                "emailAddress": {"type": "string", "format": "email", "description": "Recipient email address", "example": "test@example.com"},
+                "textOnly": {"type": "boolean", "description": "Send text-only version", "example": False},
+                "leadId": {"type": "number", "description": "Lead ID for personalization", "example": 5678},
             },
             ["emailId", "emailAddress"],
         ),
