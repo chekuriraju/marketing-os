@@ -12,6 +12,8 @@ dependencies = [
   "requests",
   "pydantic",
   "email-validator",
+  "python-dotenv",
+  "python-json-logger",
 ]
 
 [project.optional-dependencies]

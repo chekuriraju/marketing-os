@@ -1,8 +1,12 @@
 from typing import Any, Dict, Optional, List
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
+import logging
 
 from .tool_registry import ToolRegistry
+from .. import logging_config
+
+logger = logging.getLogger(__name__)
 
 
 class MCPRequest(BaseModel):
@@ -125,11 +129,21 @@ async def mcp_handler(body: MCPRequest):
     - call_tool: Executes a specific tool with provided arguments
     """
     if body.type == "list_tools":
+        logger.info("MCP list_tools request")
         return {"tools": registry.list_tools()}
 
     if body.type == "call_tool":
         if not body.tool:
             raise HTTPException(status_code=400, detail="Missing tool name for call_tool request")
-        return registry.call_tool(body.tool, body.arguments or {})
+        
+        logger.info(f"MCP call_tool request: {body.tool}")
+        
+        try:
+            result = registry.call_tool(body.tool, body.arguments or {})
+            logging_config.log_mcp_call(body.tool, body.arguments or {}, result)
+            return result
+        except Exception as e:
+            logging_config.log_mcp_call(body.tool, body.arguments or {}, None, error=e)
+            raise HTTPException(status_code=500, detail=f"Tool execution failed: {str(e)}")
 
     raise HTTPException(status_code=400, detail="Unknown MCP request type")

@@ -1,9 +1,16 @@
 import os
+import logging
 from typing import Optional, List, Dict, Any
 from fastapi import FastAPI, Request, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+import time
+
+from . import logging_config
 from .core.mcp_router import router, registry
 from .tools import register_all_tools
 from .tools.sendgrid_email import get_event_manager
+from .health import get_health_status, get_detailed_health_status
+from .utils.env import get_env
 from .models import (
     SendGridEvent,
     SendGridEventResponse,
@@ -13,6 +20,11 @@ from .models import (
     MarketoLeadCreateUpdate,
     MarketoResponse,
 )
+
+# Setup logging
+logging_config.setup_logging()
+
+logger = logging.getLogger(__name__)
 
 app = FastAPI(
     title="Marketing OS API",
@@ -53,10 +65,48 @@ register_all_tools(registry)
 # Include MCP router
 app.include_router(router)
 
+# Configure CORS
+cors_origins = get_env("CORS_ORIGINS", "*").split(",")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Add request logging middleware
+@app.middleware("http")
+async def log_requests(request: Request, call_next):
+    """Log all API requests with timing information."""
+    start_time = time.time()
+    
+    response = await call_next(request)
+    
+    duration_ms = (time.time() - start_time) * 1000
+    logging_config.log_api_request(
+        method=request.method,
+        path=request.url.path,
+        status_code=response.status_code,
+        duration_ms=duration_ms
+    )
+    
+    return response
+
 @app.get("/", tags=["General"])
 def root():
     """Root endpoint - API health check."""
     return {"status": "ok", "message": "marketing-os MCP server running", "version": "2.0.0"}
+
+@app.get("/health", tags=["Health"])
+def health():
+    """Basic health check endpoint."""
+    return get_health_status()
+
+@app.get("/health/detailed", tags=["Health"])
+def detailed_health():
+    """Detailed health check with component status."""
+    return get_detailed_health_status()
 
 @app.post(
     "/sendgrid/webhook",
