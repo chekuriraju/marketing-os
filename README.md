@@ -1,24 +1,70 @@
 # marketing-os
 
-Unified MCP server for SendGrid + Marketo (Iteration 1: SendGrid only).
+Unified MCP server for SendGrid + Marketo with persistent database storage.
 
 ## Prerequisites
 
 - Python 3.9+
 - A [SendGrid](https://sendgrid.com) account with a **verified Sender Identity**
 - Your `SENDGRID_API_KEY` from the SendGrid dashboard
+- PostgreSQL database (optional - SQLite fallback for development)
 
 ## Setup
 
 ```bash
-cd marketing-os
+cd marketing_os
 pip install -e .
+```
+
+## Database Configuration
+
+The application supports both PostgreSQL (recommended for production) and SQLite (for development).
+
+### Option 1: PostgreSQL (Recommended for Production)
+
+Set the `DATABASE_URL` environment variable:
+
+```bash
+export DATABASE_URL="postgresql://user:password@localhost:5432/marketing_os"
+```
+
+Or configure individual components:
+
+```bash
+export DB_HOST=localhost
+export DB_PORT=5432
+export DB_NAME=marketing_os
+export DB_USER=postgres
+export DB_PASSWORD=your_password
+```
+
+### Option 2: SQLite (Development)
+
+If no PostgreSQL configuration is provided, the application will automatically use SQLite:
+
+```bash
+export SQLITE_DB_PATH="./marketing_os.db"
+# Or let it default to ./marketing_os.db
+```
+
+### Database Initialization
+
+The database tables are automatically created on application startup. For production use, you may want to run migrations manually:
+
+```bash
+# Generate migration files (when schema changes)
+alembic revision --autogenerate -m "description of changes"
+
+# Apply migrations
+alembic upgrade head
 ```
 
 ## Run Locally
 
 ```bash
 export SENDGRID_API_KEY="your-sendgrid-api-key-here"
+# Optional: configure database
+export DATABASE_URL="postgresql://user:password@localhost:5432/marketing_os"
 uvicorn marketing_os.server:app --host 0.0.0.0 --port 4000
 ```
 
@@ -32,7 +78,14 @@ Health check:
 
 ```bash
 curl http://localhost:4000/
-# {"status":"ok","message":"marketing-os MCP server running"}
+# {"status":"ok","message":"marketing-os MCP server running", "version":"2.1.0"}
+```
+
+Detailed health check (includes database status):
+
+```bash
+curl http://localhost:4000/health/detailed
+# {"status":"healthy","components":{"sendgrid":{...},"marketo":{...},"database":{...}}}
 ```
 
 ## API — POST /mcp
@@ -72,13 +125,13 @@ curl -X POST http://localhost:4000/mcp \
 
 **Arguments:**
 
-| Field | Type | Required | Description |
-|---|---|---|---|
-| `to` | string | ✅ | Recipient email address |
-| `from` | string | ✅ | Sender email (must be verified in SendGrid) |
-| `subject` | string | ✅ | Email subject line |
-| `html` | string | ✅ | HTML body of the email |
-| `text` | string | ❌ | Plain text body (optional fallback) |
+|| Field | Type | Required | Description |
+||---|---|---|---|
+|| `to` | string | ✅ | Recipient email address |
+|| `from` | string | ✅ | Sender email (must be verified in SendGrid) |
+|| `subject` | string | ✅ | Email subject line |
+|| `html` | string | ✅ | HTML body of the email |
+|| `text` | string | ❌ | Plain text body (optional fallback) |
 
 **Success response:**
 
@@ -92,8 +145,29 @@ curl -X POST http://localhost:4000/mcp \
 {"status": "error", "message": "SENDGRID_API_KEY not set"}
 ```
 
+## Database Features
+
+The application now includes persistent storage for:
+
+- **Email Events**: All SendGrid webhook events (opens, clicks, bounces, etc.) are stored in the database
+- **Campaigns**: Marketing campaign management and tracking
+- **Leads**: Unified lead storage across SendGrid and Marketo
+- **Lead Activities**: Tracking of lead interactions and engagement
+
+### Event Storage Configuration
+
+Control whether events are stored in the database using:
+
+```bash
+export USE_DATABASE_FOR_EVENTS=true  # default: true
+```
+
+When set to `false`, events will be stored in-memory (not recommended for production).
+
 ## Notes
 
 - The `from` address **must** be a verified Sender Identity in your SendGrid account.
   See: https://sendgrid.com/docs/for-developers/sending-email/sender-identity/
-- Never commit your `SENDGRID_API_KEY` to version control. Use environment variables or a `.env` file.
+- Never commit your `SENDGRID_API_KEY` or database credentials to version control. Use environment variables or a `.env` file.
+- For production deployment, use PostgreSQL with proper connection pooling and security measures.
+- The application will gracefully fallback to in-memory storage if the database is unavailable.

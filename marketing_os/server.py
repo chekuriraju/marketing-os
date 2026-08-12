@@ -1,6 +1,7 @@
 import os
 import logging
 from typing import Optional, List, Dict, Any
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 import time
@@ -11,6 +12,7 @@ from .tools import register_all_tools
 from .tools.sendgrid_email import get_event_manager
 from .health import get_health_status, get_detailed_health_status
 from .utils.env import get_env
+from .database import init_db
 from .models import (
     SendGridEvent,
     SendGridEventResponse,
@@ -26,6 +28,23 @@ logging_config.setup_logging()
 
 logger = logging.getLogger(__name__)
 
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Application lifespan manager for startup and shutdown events."""
+    # Startup
+    try:
+        init_db()
+        logger.info("Database initialized successfully")
+    except Exception as e:
+        logger.error(f"Failed to initialize database: {e}")
+        # Don't fail startup if database initialization fails
+        # The application will still work with in-memory fallback
+    
+    yield
+    
+    # Shutdown (if needed)
+    logger.info("Application shutting down")
+
 app = FastAPI(
     title="Marketing OS API",
     description="""
@@ -37,6 +56,7 @@ app = FastAPI(
     * **Event Webhook**: Real-time event ingestion and tracking
     * **Marketo Integration**: Lead management, campaigns, programs, and automation
     * **MCP Integration**: Model Context Protocol for AI agent integration
+    * **Database Layer**: Persistent storage for events, leads, campaigns, and activities
     
     ## SendGrid Webhook Setup
     To enable real-time event tracking, configure your SendGrid account:
@@ -50,10 +70,17 @@ app = FastAPI(
     - MARKETO_BASE_URL: Your Marketo instance URL
     - MARKETO_CLIENT_ID: OAuth client ID
     - MARKETO_CLIENT_SECRET: OAuth client secret
+    
+    ## Database Setup
+    Configure database connection via environment variables:
+    - DATABASE_URL: Full database connection string (PostgreSQL or SQLite)
+    - Or use individual components: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
+    - For development, SQLite will be used automatically if PostgreSQL is not configured
     """,
-    version="2.0.0",
+    version="2.1.0",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 # Get shared event manager instance
@@ -96,7 +123,7 @@ async def log_requests(request: Request, call_next):
 @app.get("/", tags=["General"])
 def root():
     """Root endpoint - API health check."""
-    return {"status": "ok", "message": "marketing-os MCP server running", "version": "2.0.0"}
+    return {"status": "ok", "message": "marketing-os MCP server running", "version": "2.1.0"}
 
 @app.get("/health", tags=["Health"])
 def health():

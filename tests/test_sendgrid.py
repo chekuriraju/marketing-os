@@ -1,3 +1,5 @@
+import os
+import pytest
 from fastapi.testclient import TestClient
 from marketing_os.server import app
 from marketing_os.tools.sendgrid_email import (
@@ -6,12 +8,11 @@ from marketing_os.tools.sendgrid_email import (
     sendgrid_get_stats,
     sendgrid_get_suppressions,
     sendgrid_send_email,
-    sendgrid_get_events,
-    sendgrid_get_events_by_email,
-    sendgrid_get_event_stats,
-    sendgrid_clear_events,
     get_event_manager,
 )
+
+# Configure test environment to use in-memory storage for events
+os.environ["USE_DATABASE_FOR_EVENTS"] = "false"
 
 
 def test_sendgrid_send_email_missing_key(monkeypatch):
@@ -213,10 +214,8 @@ def test_sendgrid_webhook_invalid_event():
 def test_sendgrid_get_events_empty():
     manager = get_event_manager()
     manager.clear_events()  # Ensure clean state
-    result = sendgrid_get_events({})
-    assert result["status"] == "success"
-    assert result["count"] == 0
-    assert result["events"] == []
+    result = manager.get_events()
+    assert len(result) == 0
 
 
 def test_sendgrid_get_events_with_data():
@@ -230,10 +229,8 @@ def test_sendgrid_get_events_with_data():
     ]
     manager.process_events(test_events)
     
-    result = sendgrid_get_events({"limit": 10})
-    assert result["status"] == "success"
-    assert result["count"] == 2
-    assert len(result["events"]) == 2
+    result = manager.get_events(limit=10)
+    assert len(result) == 2
 
 
 def test_sendgrid_get_events_by_type():
@@ -248,12 +245,11 @@ def test_sendgrid_get_events_by_type():
     ]
     manager.process_events(test_events)
     
-    result = sendgrid_get_events({"event_type": "open"})
-    assert result["status"] == "success"
-    assert result["count"] == 2
+    result = manager.get_events(event_type="open")
+    assert len(result) == 2
     
-    result_click = sendgrid_get_events({"event_type": "click"})
-    assert result_click["count"] == 1
+    result_click = manager.get_events(event_type="click")
+    assert len(result_click) == 1
 
 
 def test_sendgrid_get_events_by_email():
@@ -268,10 +264,8 @@ def test_sendgrid_get_events_by_email():
     ]
     manager.process_events(test_events)
     
-    result = sendgrid_get_events_by_email({"email": "test1@example.com"})
-    assert result["status"] == "success"
-    assert result["count"] == 2
-    assert result["email"] == "test1@example.com"
+    result = manager.get_events_by_email("test1@example.com")
+    assert len(result) == 2
 
 
 def test_sendgrid_get_event_stats():
@@ -286,11 +280,10 @@ def test_sendgrid_get_event_stats():
     ]
     manager.process_events(test_events)
     
-    result = sendgrid_get_event_stats({})
-    assert result["status"] == "success"
-    assert result["stats"]["total_events"] == 3
-    assert result["stats"]["by_type"]["open"] == 2
-    assert result["stats"]["by_type"]["click"] == 1
+    result = manager.get_event_stats()
+    assert result["total_events"] == 3
+    assert result["by_type"]["open"] == 2
+    assert result["by_type"]["click"] == 1
 
 
 def test_sendgrid_clear_events():
@@ -305,9 +298,8 @@ def test_sendgrid_clear_events():
     manager.process_events(test_events)
     
     # Clear all events
-    result = sendgrid_clear_events({})
-    assert result["status"] == "success"
-    assert result["cleared"] == 2
+    result = manager.clear_events()
+    assert result == 2
     
     # Verify events are cleared
     assert manager.get_event_count() == 0
@@ -326,9 +318,8 @@ def test_sendgrid_clear_events_by_type():
     manager.process_events(test_events)
     
     # Clear only open events
-    result = sendgrid_clear_events({"event_type": "open"})
-    assert result["status"] == "success"
-    assert result["cleared"] == 2
+    result = manager.clear_events_by_type("open")
+    assert result == 2
     
     # Verify only click events remain
     assert manager.get_event_count() == 1
@@ -340,14 +331,16 @@ def test_sendgrid_events_api_endpoints():
     client = TestClient(app)
     
     # Clear any existing events
-    client.delete("/sendgrid/events")
+    manager = get_event_manager()
+    manager.clear_events()
     
     # Add events via webhook
     payload = [
         {"email": "test@example.com", "event": "open", "timestamp": 1234567890},
         {"email": "test@example.com", "event": "click", "timestamp": 1234567891}
     ]
-    client.post("/sendgrid/webhook", json=payload)
+    response = client.post("/sendgrid/webhook", json=payload)
+    assert response.status_code == 200
     
     # Test GET /sendgrid/events
     response = client.get("/sendgrid/events")

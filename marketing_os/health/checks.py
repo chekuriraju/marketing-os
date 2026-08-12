@@ -90,42 +90,31 @@ def check_marketo_connection() -> Dict[str, Any]:
 
 
 def check_database_connection() -> Dict[str, Any]:
-    """Check database connection."""
+    """Check database connection using the database module."""
     try:
-        database_url = get_env("DATABASE_URL", required=False)
-        if not database_url:
+        from ..database.connection import check_db_connection, get_database_url
+        
+        # Use the database module's connection check
+        if check_db_connection():
+            database_url = get_database_url()
+            db_type = "SQLite" if database_url.startswith("sqlite") else "PostgreSQL"
+            
             return {
-                "status": "not_configured",
-                "message": "DATABASE_URL not configured",
+                "status": "healthy",
+                "message": f"{db_type} database connection successful",
+                "connected": True,
+                "database_type": db_type
+            }
+        else:
+            return {
+                "status": "error",
+                "message": "Database connection failed",
                 "connected": False
             }
-        
-        # For SQLite, check if database file exists and is accessible
-        if database_url.startswith("sqlite"):
-            db_path = database_url.replace("sqlite:///", "")
-            if os.path.exists(db_path):
-                return {
-                    "status": "healthy",
-                    "message": "Database connection successful",
-                    "connected": True
-                }
-            else:
-                return {
-                    "status": "warning",
-                    "message": "Database file does not exist yet",
-                    "connected": False
-                }
-        
-        # For other databases, we'd implement proper connection checks
-        return {
-            "status": "not_implemented",
-            "message": "Database connection check not implemented for this database type",
-            "connected": False
-        }
     except Exception as e:
         return {
             "status": "error",
-            "message": f"Database connection failed: {str(e)}",
+            "message": f"Database connection check failed: {str(e)}",
             "connected": False
         }
 
@@ -135,7 +124,7 @@ def get_health_status() -> Dict[str, Any]:
     return {
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat(),
-        "version": "2.0.0"
+        "version": "2.1.0"
     }
 
 
@@ -144,7 +133,7 @@ def get_detailed_health_status() -> Dict[str, Any]:
     return {
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat(),
-        "version": "2.0.0",
+        "version": "2.1.0",
         "components": {
             "sendgrid": check_sendgrid_connection(),
             "marketo": check_marketo_connection(),

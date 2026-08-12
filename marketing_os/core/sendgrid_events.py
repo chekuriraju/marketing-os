@@ -1,6 +1,7 @@
 import time
 from typing import Any, Dict, List, Optional
 from datetime import datetime
+from ..database.event_repository import EmailEventRepository
 
 
 class SendGridEventManager:
@@ -13,10 +14,20 @@ class SendGridEventManager:
     
     REQUIRED_FIELDS = {"email", "event", "timestamp"}
     
-    def __init__(self):
-        """Initialize event manager with in-memory storage."""
-        self._events: List[Dict[str, Any]] = []
-        self._max_events = 10000  # Prevent unbounded memory growth
+    def __init__(self, use_database: bool = True):
+        """
+        Initialize event manager with database or in-memory storage.
+        
+        Args:
+            use_database: If True, use database storage; otherwise use in-memory
+        """
+        self._use_database = use_database
+        if use_database:
+            self._event_repository = EmailEventRepository()
+        else:
+            # Fallback to in-memory storage for development/testing
+            self._events: List[Dict[str, Any]] = []
+            self._max_events = 10000  # Prevent unbounded memory growth
     
     def process_events(self, events: List[Dict[str, Any]]) -> int:
         """
@@ -29,15 +40,32 @@ class SendGridEventManager:
             Number of successfully processed and stored events
         """
         processed_count = 0
+        normalized_events = []
         
         for event in events:
             if self._validate_event(event):
                 normalized_event = self._normalize_event(event)
-                self._store_event(normalized_event)
+                normalized_events.append(normalized_event)
                 processed_count += 1
         
-        # Prune old events if we exceed max storage
-        self._prune_events()
+        # Store events using appropriate method
+        if self._use_database and normalized_events:
+            # Batch insert to database
+            try:
+                self._event_repository.create_events_batch(normalized_events)
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to store events in database: {e}")
+                # Fallback to in-memory if database fails
+                for event in normalized_events:
+                    self._store_event_in_memory(event)
+                self._prune_events()
+        elif not self._use_database:
+            # Use in-memory storage
+            for event in normalized_events:
+                self._store_event_in_memory(event)
+            self._prune_events()
         
         return processed_count
     
@@ -113,7 +141,7 @@ class SendGridEventManager:
         
         return normalized
     
-    def _store_event(self, event: Dict[str, Any]) -> None:
+    def _store_event_in_memory(self, event: Dict[str, Any]) -> None:
         """
         Store a normalized event in memory.
         
@@ -140,6 +168,20 @@ class SendGridEventManager:
         Returns:
             List of event dictionaries, most recent first
         """
+        if self._use_database:
+            try:
+                return self._event_repository.get_events(limit=limit, event_type=event_type)
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to get events from database: {e}")
+                # Fallback to in-memory
+                return self._get_events_in_memory(limit, event_type)
+        else:
+            return self._get_events_in_memory(limit, event_type)
+    
+    def _get_events_in_memory(self, limit: int, event_type: Optional[str]) -> List[Dict[str, Any]]:
+        """Fallback in-memory event retrieval."""
         # Filter by event type if specified
         if event_type:
             filtered = [e for e in self._events if e.get("event_type") == event_type]
@@ -154,7 +196,16 @@ class SendGridEventManager:
     
     def get_event_count(self) -> int:
         """Get total number of stored events."""
-        return len(self._events)
+        if self._use_database:
+            try:
+                return self._event_repository.get_event_count()
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to get event count from database: {e}")
+                return len(self._events)
+        else:
+            return len(self._events)
     
     def get_events_by_email(self, email: str, limit: int = 100) -> List[Dict[str, Any]]:
         """
@@ -167,6 +218,19 @@ class SendGridEventManager:
         Returns:
             List of event dictionaries for the email
         """
+        if self._use_database:
+            try:
+                return self._event_repository.get_events_by_email(email, limit=limit)
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to get events by email from database: {e}")
+                return self._get_events_by_email_in_memory(email, limit)
+        else:
+            return self._get_events_by_email_in_memory(email, limit)
+    
+    def _get_events_by_email_in_memory(self, email: str, limit: int) -> List[Dict[str, Any]]:
+        """Fallback in-memory email event retrieval."""
         filtered = [e for e in self._events if e.get("email") == email]
         sorted_events = sorted(filtered, key=lambda x: x["timestamp"], reverse=True)
         return sorted_events[:limit]
@@ -178,6 +242,19 @@ class SendGridEventManager:
         Returns:
             Dictionary with event statistics
         """
+        if self._use_database:
+            try:
+                return self._event_repository.get_event_stats()
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to get event stats from database: {e}")
+                return self._get_event_stats_in_memory()
+        else:
+            return self._get_event_stats_in_memory()
+    
+    def _get_event_stats_in_memory(self) -> Dict[str, Any]:
+        """Fallback in-memory event statistics."""
         stats = {
             "total_events": len(self._events),
             "by_type": {},
@@ -207,9 +284,20 @@ class SendGridEventManager:
         Returns:
             Number of events that were cleared
         """
-        count = len(self._events)
-        self._events.clear()
-        return count
+        if self._use_database:
+            try:
+                return self._event_repository.clear_events()
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to clear events from database: {e}")
+                count = len(self._events)
+                self._events.clear()
+                return count
+        else:
+            count = len(self._events)
+            self._events.clear()
+            return count
     
     def clear_events_by_type(self, event_type: str) -> int:
         """
@@ -221,6 +309,17 @@ class SendGridEventManager:
         Returns:
             Number of events that were cleared
         """
-        original_count = len(self._events)
-        self._events = [e for e in self._events if e.get("event_type") != event_type]
-        return original_count - len(self._events)
+        if self._use_database:
+            try:
+                return self._event_repository.clear_events_by_type(event_type)
+            except Exception as e:
+                import logging
+                logger = logging.getLogger(__name__)
+                logger.error(f"Failed to clear events by type from database: {e}")
+                original_count = len(self._events)
+                self._events = [e for e in self._events if e.get("event_type") != event_type]
+                return original_count - len(self._events)
+        else:
+            original_count = len(self._events)
+            self._events = [e for e in self._events if e.get("event_type") != event_type]
+            return original_count - len(self._events)

@@ -4,6 +4,7 @@ from typing import Any, Dict, Optional
 import requests
 
 from ..core.sendgrid_events import SendGridEventManager
+from ..utils.env import get_env
 
 SENDGRID_BASE_URL = "https://api.sendgrid.com/v3"
 
@@ -15,7 +16,9 @@ def get_event_manager() -> SendGridEventManager:
     """Get or create the global event manager instance."""
     global _event_manager
     if _event_manager is None:
-        _event_manager = SendGridEventManager()
+        # Check if database should be used for event storage
+        use_database = get_env("USE_DATABASE_FOR_EVENTS", required=False, default="true").lower() == "true"
+        _event_manager = SendGridEventManager(use_database=use_database)
     return _event_manager
 
 SENDGRID_SEND_EMAIL_SPEC = {
