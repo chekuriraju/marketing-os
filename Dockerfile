@@ -11,6 +11,6 @@ RUN pip install --upgrade pip && \
 # Pass SENDGRID_API_KEY at runtime: docker run -e SENDGRID_API_KEY=... 
 # Never hardcode secrets in the Dockerfile
 
-EXPOSE 4000
+EXPOSE $PORT
 
-CMD ["uvicorn", "marketing_os.server:app", "--host", "0.0.0.0", "--port", "4000"]
+CMD ["uvicorn", "marketing_os.server:app", "--host", "0.0.0.0", "--port", "$PORT"]
