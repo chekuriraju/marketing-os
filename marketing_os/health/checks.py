@@ -124,7 +124,7 @@ def get_health_status() -> Dict[str, Any]:
     return {
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat(),
-        "version": "2.1.0"
+        "version": "2.2.0"
     }
 
 
@@ -133,10 +133,35 @@ def get_detailed_health_status() -> Dict[str, Any]:
     return {
         "status": "healthy",
         "timestamp": datetime.utcnow().isoformat(),
-        "version": "2.1.0",
+        "version": "2.2.0",
         "components": {
             "sendgrid": check_sendgrid_connection(),
             "marketo": check_marketo_connection(),
-            "database": check_database_connection()
+            "database": check_database_connection(),
+            "chat_agent": check_chat_agent()
         }
     }
+
+
+def check_chat_agent() -> Dict[str, Any]:
+    """Check chat agent functionality."""
+    try:
+        # Try to import the module
+        from marketing_os.chat_agent.agent import ChatAgent
+        return {
+            "status": "healthy",
+            "message": "Chat agent module available",
+            "connected": True
+        }
+    except ImportError as e:
+        return {
+            "status": "not_configured",
+            "message": f"Chat agent module not available: {str(e)}",
+            "connected": False
+        }
+    except Exception as e:
+        return {
+            "status": "error",
+            "message": f"Chat agent check failed: {str(e)}",
+            "connected": False
+        }

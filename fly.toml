@@ -8,6 +8,13 @@ primary_region = "ord"
 [env]
   PORT = "8080"
   PYTHON_VERSION = "3.10"
+  DATABASE_URL = "sqlite:///./marketing_os.db"
+  USE_DATABASE_FOR_EVENTS = "true"
+  DB_ECHO = "false"
+  SENDGRID_API_KEY = ""
+  MARKETO_BASE_URL = ""
+  MARKETO_CLIENT_ID = ""
+  MARKETO_CLIENT_SECRET = ""
 
 [http_service]
   internal_port = 8080
@@ -22,7 +29,7 @@ primary_region = "ord"
     timeout = "10s"
     grace_period = "5s"
     method = "GET"
-    path = "/health"
+    path = "/health/detailed"
 
 [[vm]]
   cpu_kind = "shared"

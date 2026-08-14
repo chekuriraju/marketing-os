@@ -9,5 +9,21 @@ services:
         value: 10000
       - key: PYTHON_VERSION
         value: 3.10
-    healthCheckPath: /health
+      - key: DATABASE_URL
+        value: sqlite:///./marketing_os.db
+      - key: USE_DATABASE_FOR_EVENTS
+        value: true
+      - key: DB_ECHO
+        value: false
+      - key: SENDGRID_API_KEY
+        generateValue: true
+      - key: SENDGRID_FROM_EMAIL
+        value: noreply@marketing-os.com
+      - key: MARKETO_BASE_URL
+        value: https://your-marketo-instance.rest.marketo.com
+      - key: MARKETO_CLIENT_ID
+        generateValue: true
+      - key: MARKETO_CLIENT_SECRET
+        generateValue: true
+    healthCheckPath: /health/detailed
     autoDeploy: true

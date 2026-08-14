@@ -4,6 +4,8 @@ from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse
 import time
 
 from . import logging_config
@@ -13,6 +15,7 @@ from .tools.sendgrid_email import get_event_manager
 from .health import get_health_status, get_detailed_health_status
 from .utils.env import get_env
 from .database import init_db
+from .chat_agent.interface import chat_interface
 from .models import (
     SendGridEvent,
     SendGridEventResponse,
@@ -57,6 +60,7 @@ app = FastAPI(
     * **Marketo Integration**: Lead management, campaigns, programs, and automation
     * **MCP Integration**: Model Context Protocol for AI agent integration
     * **Database Layer**: Persistent storage for events, leads, campaigns, and activities
+    * **Chat Agent**: Natural language interface for marketing task execution
     
     ## SendGrid Webhook Setup
     To enable real-time event tracking, configure your SendGrid account:
@@ -76,8 +80,15 @@ app = FastAPI(
     - DATABASE_URL: Full database connection string (PostgreSQL or SQLite)
     - Or use individual components: DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD
     - For development, SQLite will be used automatically if PostgreSQL is not configured
+    
+    ## Chat Agent
+    Use natural language to execute marketing tasks:
+    - POST /chat/ with your message
+    - Try: "Send email to user@example.com with subject Welcome"
+    - Try: "Show email statistics"
+    - Try: "Get events from the database"
     """,
-    version="2.1.0",
+    version="2.2.0",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -92,6 +103,9 @@ register_all_tools(registry)
 # Include MCP router
 app.include_router(router)
 
+# Include Chat Agent router
+app.include_router(chat_interface())
+
 # Configure CORS
 cors_origins = get_env("CORS_ORIGINS", "*").split(",")
 app.add_middleware(
@@ -101,6 +115,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Serve static files for chat interface
+app.mount("/static", StaticFiles(directory="marketing_os/static"), name="static")
 
 # Add request logging middleware
 @app.middleware("http")
@@ -123,7 +140,22 @@ async def log_requests(request: Request, call_next):
 @app.get("/", tags=["General"])
 def root():
     """Root endpoint - API health check."""
-    return {"status": "ok", "message": "marketing-os MCP server running", "version": "2.1.0"}
+    return {"status": "ok", "message": "marketing-os MCP server running", "version": "2.2.0"}
+
+@app.get("/chat", tags=["Chat Agent"])
+def chat_interface():
+    """Serve the chat interface HTML page."""
+    try:
+        with open("marketing_os/static/chat.html", "r") as f:
+            return HTMLResponse(content=f.read())
+    except FileNotFoundError:
+        return HTMLResponse(content="<h1>Chat interface not found</h1>", status_code=404)
+
+@app.get("/ui", tags=["Chat Agent"])
+def ui_redirect():
+    """Redirect to chat interface."""
+    from fastapi.responses import RedirectResponse
+    return RedirectResponse(url="/chat")
 
 @app.get("/health", tags=["Health"])
 def health():

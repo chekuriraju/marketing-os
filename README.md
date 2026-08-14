@@ -1,6 +1,62 @@
 # marketing-os
 
-Unified MCP server for SendGrid + Marketo with persistent database storage.
+Unified MCP server for SendGrid + Marketo with persistent database storage and AI-powered chat agent.
+
+## Features
+
+- **SendGrid Integration**: Email sending, activity tracking, statistics, and webhook processing
+- **Marketo Integration**: Lead management, campaigns, and marketing automation
+- **Database Layer**: Persistent storage for events, leads, campaigns, and activities
+- **Chat Agent**: Natural language interface for marketing task execution
+- **MCP Server**: Model Context Protocol for AI agent integration
+- **Health Monitoring**: Comprehensive health checks for all components
+
+## Quick Start
+
+```bash
+# Install dependencies
+pip install -e .
+
+# Configure environment
+cp .env.example .env
+# Edit .env with your API keys
+
+# Start the server
+uvicorn marketing_os.server:app --host 0.0.0.0 --port 4000
+
+# Access the chat interface
+# Open http://localhost:4000/chat in your browser
+```
+
+## Chat Agent
+
+The chat agent provides a natural language interface for marketing tasks:
+
+### Access the Chat Interface
+- **Web Interface**: `http://localhost:4000/chat`
+- **API Endpoint**: `POST /chat/`
+- **API Documentation**: `http://localhost:4000/docs`
+
+### Example Commands
+- "What can you do?" - Shows available intents
+- "Show event statistics" - Retrieves email event stats from database
+- "Find lead for user@example.com" - Look up lead information
+- "Create lead for new@example.com" - Create new lead
+- "Status check" - System health status
+- "List all campaigns" - Retrieve marketing campaigns
+
+### API Usage
+```bash
+curl -X POST http://localhost:4000/chat/ \
+  -H "Content-Type: application/json" \
+  -d '{"message": "Show event statistics"}'
+```
+
+### Supported Intents
+- **SendGrid**: Send email, get stats, get activity
+- **Marketo**: Get lead, create lead, get campaigns
+- **Database**: Get events, get event statistics
+- **System**: Help, status check
 
 ## Prerequisites
 
@@ -145,6 +201,36 @@ curl -X POST http://localhost:4000/mcp \
 {"status": "error", "message": "SENDGRID_API_KEY not set"}
 ```
 
+## Deployment
+
+### Render Deployment
+The application includes a `render.yaml` configuration file for easy deployment to Render:
+
+1. Push your code to a Git repository
+2. Go to [render.com](https://render.com) and create a new Web Service
+3. Connect your repository - Render will auto-detect the configuration
+4. Configure environment variables in the Render dashboard
+5. Deploy!
+
+### Fly.io Deployment
+Alternative deployment using Fly.io with the included `fly.toml` configuration:
+
+```bash
+fly deploy
+```
+
+### Environment Variables for Production
+```bash
+SENDGRID_API_KEY=your_sendgrid_api_key
+SENDGRID_FROM_EMAIL=noreply@yourdomain.com
+DATABASE_URL=postgresql://user:password@host:5432/dbname
+MARKETO_BASE_URL=https://your-instance.rest.marketo.com
+MARKETO_CLIENT_ID=your_client_id
+MARKETO_CLIENT_SECRET=your_client_secret
+```
+
+For detailed deployment instructions, see [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Database Features
 
 The application now includes persistent storage for:
@@ -171,3 +257,12 @@ When set to `false`, events will be stored in-memory (not recommended for produc
 - Never commit your `SENDGRID_API_KEY` or database credentials to version control. Use environment variables or a `.env` file.
 - For production deployment, use PostgreSQL with proper connection pooling and security measures.
 - The application will gracefully fallback to in-memory storage if the database is unavailable.
+- The chat agent requires database connectivity for event statistics and campaign management.
+- Health checks are available at `/health` (basic) and `/health/detailed` (comprehensive).
+
+## Version History
+
+- **v2.2.0**: Added AI-powered chat agent with natural language interface
+- **v2.1.0**: Added persistent database layer for events, leads, and campaigns
+- **v2.0.0**: Enhanced MCP router and Marketo integration
+- **v1.0.0**: Initial release with SendGrid integration
