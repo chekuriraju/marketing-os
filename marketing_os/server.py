@@ -145,11 +145,24 @@ def root():
 @app.get("/chat", tags=["Chat Agent"])
 def chat_interface():
     """Serve the chat interface HTML page."""
+    import os
     try:
-        with open("marketing_os/static/chat.html", "r") as f:
-            return HTMLResponse(content=f.read())
-    except FileNotFoundError:
-        return HTMLResponse(content="<h1>Chat interface not found</h1>", status_code=404)
+        # Try multiple possible paths for the static file
+        possible_paths = [
+            "marketing_os/static/chat.html",
+            "marketing_os/chat_agent/static/chat.html", 
+            "static/chat.html",
+            "/app/marketing_os/static/chat.html"
+        ]
+        
+        for path in possible_paths:
+            if os.path.exists(path):
+                with open(path, "r") as f:
+                    return HTMLResponse(content=f.read())
+        
+        return HTMLResponse(content="<h1>Chat interface not found - checked multiple paths</h1>", status_code=404)
+    except Exception as e:
+        return HTMLResponse(content=f"<h1>Error loading chat interface: {str(e)}</h1>", status_code=500)
 
 @app.get("/ui", tags=["Chat Agent"])
 def ui_redirect():
