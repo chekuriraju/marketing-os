@@ -9,7 +9,7 @@ from .agent import get_chat_agent
 
 logger = logging.getLogger(__name__)
 
-router = APIRouter(prefix="/chat", tags=["Chat Agent"])
+router = APIRouter(prefix="/chat/api", tags=["Chat Agent"])
 
 
 class ChatRequest(BaseModel):

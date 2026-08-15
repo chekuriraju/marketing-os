@@ -198,7 +198,7 @@ def serve_chat_interface():
         </div>
     </div>
     <script>
-        const API_URL = '/chat/';
+        const API_URL = '/chat/api/';
         function handleKeyPress(event) { if (event.key === 'Enter') sendMessage(); }
         function sendSuggestion(text) { document.getElementById('messageInput').value = text; sendMessage(); }
         async function sendMessage() {
