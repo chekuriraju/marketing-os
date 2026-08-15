@@ -4,7 +4,6 @@ from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse
 import time
 
@@ -116,9 +115,6 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Serve static files for chat interface
-app.mount("/static", StaticFiles(directory="marketing_os/static"), name="static")
-
 # Add request logging middleware
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
@@ -145,24 +141,111 @@ def root():
 @app.get("/chat", tags=["Chat Agent"])
 def chat_interface():
     """Serve the chat interface HTML page."""
-    import os
-    try:
-        # Try multiple possible paths for the static file
-        possible_paths = [
-            "marketing_os/static/chat.html",
-            "marketing_os/chat_agent/static/chat.html", 
-            "static/chat.html",
-            "/app/marketing_os/static/chat.html"
-        ]
-        
-        for path in possible_paths:
-            if os.path.exists(path):
-                with open(path, "r") as f:
-                    return HTMLResponse(content=f.read())
-        
-        return HTMLResponse(content="<h1>Chat interface not found - checked multiple paths</h1>", status_code=404)
-    except Exception as e:
-        return HTMLResponse(content=f"<h1>Error loading chat interface: {str(e)}</h1>", status_code=500)
+    chat_html = """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marketing OS Chat Agent</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; justify-content: center; align-items: center; padding: 20px; }
+        .chat-container { background: white; border-radius: 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3); width: 100%; max-width: 600px; height: 700px; display: flex; flex-direction: column; overflow: hidden; }
+        .chat-header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; text-align: center; }
+        .chat-header h1 { font-size: 24px; margin-bottom: 5px; }
+        .chat-header p { font-size: 14px; opacity: 0.9; }
+        .chat-messages { flex: 1; padding: 20px; overflow-y: auto; background: #f8f9fa; }
+        .message { margin-bottom: 15px; max-width: 80%; padding: 12px 16px; border-radius: 18px; line-height: 1.4; word-wrap: break-word; }
+        .message.user { background: #667eea; color: white; margin-left: auto; border-bottom-right-radius: 4px; }
+        .message.agent { background: white; color: #333; border: 1px solid #e0e0e0; border-bottom-left-radius: 4px; }
+        .message .intent { font-size: 11px; opacity: 0.7; margin-top: 4px; font-style: italic; }
+        .chat-input { padding: 20px; background: white; border-top: 1px solid #e0e0e0; }
+        .input-container { display: flex; gap: 10px; }
+        .chat-input input { flex: 1; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 25px; font-size: 16px; outline: none; transition: border-color 0.3s; }
+        .chat-input input:focus { border-color: #667eea; }
+        .chat-input button { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 12px 24px; border-radius: 25px; font-size: 16px; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        .chat-input button:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4); }
+        .chat-input button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .loading { display: inline-block; width: 20px; height: 20px; border: 2px solid #f3f3f3; border-top: 2px solid #667eea; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        .suggestions { padding: 10px 20px; background: #f8f9fa; border-top: 1px solid #e0e0e0; }
+        .suggestion-btn { background: white; border: 1px solid #e0e0e0; padding: 6px 12px; border-radius: 15px; font-size: 12px; cursor: pointer; margin-right: 8px; margin-bottom: 8px; transition: all 0.2s; }
+        .suggestion-btn:hover { background: #667eea; color: white; border-color: #667eea; }
+    </style>
+</head>
+<body>
+    <div class="chat-container">
+        <div class="chat-header">
+            <h1>🤖 Marketing OS Chat Agent</h1>
+            <p>Natural language marketing assistant</p>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="message agent">
+                Hello! I'm your marketing assistant. I can help you with email campaigns, analytics, lead management, and more. Try asking me to "Show email statistics" or "Get event stats"!
+            </div>
+        </div>
+        <div class="suggestions" id="suggestions">
+            <button class="suggestion-btn" onclick="sendSuggestion('Show email statistics')">Show email statistics</button>
+            <button class="suggestion-btn" onclick="sendSuggestion('Get event stats')">Get event stats</button>
+            <button class="suggestion-btn" onclick="sendSuggestion('What can you do?')">What can you do?</button>
+            <button class="suggestion-btn" onclick="sendSuggestion('Status check')">Status check</button>
+        </div>
+        <div class="chat-input">
+            <div class="input-container">
+                <input type="text" id="messageInput" placeholder="Ask me about marketing tasks..." onkeypress="handleKeyPress(event)">
+                <button id="sendButton" onclick="sendMessage()">Send</button>
+            </div>
+        </div>
+    </div>
+    <script>
+        const API_URL = '/chat/';
+        function handleKeyPress(event) { if (event.key === 'Enter') sendMessage(); }
+        function sendSuggestion(text) { document.getElementById('messageInput').value = text; sendMessage(); }
+        async function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const button = document.getElementById('sendButton');
+            const message = input.value.trim();
+            if (!message) return;
+            addMessage(message, 'user');
+            input.value = '';
+            button.disabled = true;
+            button.innerHTML = '<span class="loading"></span>';
+            try {
+                const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: message }) });
+                const data = await response.json();
+                let agentMessage = data.message;
+                if (data.result && data.result.supported_intents) {
+                    agentMessage += '\\n\\nSupported intents:\\n' + data.result.supported_intents.join('\\n');
+                }
+                addMessage(agentMessage, 'agent', data.intent, data.confidence);
+            } catch (error) {
+                addMessage('Sorry, I encountered an error. Please try again.', 'agent');
+                console.error('Error:', error);
+            } finally {
+                button.disabled = false;
+                button.textContent = 'Send';
+                input.focus();
+            }
+        }
+        function addMessage(text, type, intent = null, confidence = null) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+            let content = text;
+            if (intent && confidence) {
+                content += `<div class="intent">Intent: ${intent} (confidence: ${confidence})</div>`;
+            }
+            messageDiv.innerHTML = content.replace(/\\n/g, '<br>');
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+        document.getElementById('messageInput').focus();
+    </script>
+</body>
+</html>
+"""
+    return HTMLResponse(content=chat_html)
 
 @app.get("/ui", tags=["Chat Agent"])
 def ui_redirect():
