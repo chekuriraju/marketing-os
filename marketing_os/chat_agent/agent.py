@@ -153,15 +153,27 @@ class ChatAgent:
                 "end_date": "2026-12-31"
             })
             
-            if result.get("status") == "success":
+            # Handle different response types from SendGrid
+            if isinstance(result, list):
                 return {
-                    "message": "Here are your email statistics:",
-                    "data": result
+                    "message": f"Here are your email statistics ({len(result)} data points):",
+                    "data": {"stats": result, "count": len(result)}
                 }
+            elif isinstance(result, dict):
+                if result.get("status") == "success":
+                    return {
+                        "message": "Here are your email statistics:",
+                        "data": result
+                    }
+                else:
+                    return {
+                        "message": f"Couldn't retrieve email stats: {result.get('message', 'Unknown error')}",
+                        "data": result
+                    }
             else:
                 return {
-                    "message": f"Couldn't retrieve email stats: {result.get('message', 'Unknown error')}",
-                    "data": result
+                    "message": "Email statistics retrieved but format is unexpected",
+                    "data": {"raw_result": str(result)}
                 }
         except Exception as e:
             return {
@@ -177,15 +189,27 @@ class ChatAgent:
                 "limit": 10
             })
             
-            if result.get("status") == "success":
+            # Handle different response types from SendGrid
+            if isinstance(result, list):
                 return {
-                    "message": "Here is your recent email activity:",
-                    "data": result
+                    "message": f"Here is your recent email activity ({len(result)} events):",
+                    "data": {"activity": result, "count": len(result)}
                 }
+            elif isinstance(result, dict):
+                if result.get("status") == "success":
+                    return {
+                        "message": "Here is your recent email activity:",
+                        "data": result
+                    }
+                else:
+                    return {
+                        "message": f"Couldn't retrieve email activity: {result.get('message', 'Unknown error')}",
+                        "data": result
+                    }
             else:
                 return {
-                    "message": f"Couldn't retrieve email activity: {result.get('message', 'Unknown error')}",
-                    "data": result
+                    "message": "Email activity retrieved but format is unexpected",
+                    "data": {"raw_result": str(result)}
                 }
         except Exception as e:
             return {
@@ -201,15 +225,27 @@ class ChatAgent:
                 "limit": 10
             })
             
-            if result.get("status") == "success":
+            # Handle different response types from SendGrid
+            if isinstance(result, list):
                 return {
-                    "message": "Here are your email suppression records:",
-                    "data": result
+                    "message": f"Here are your email suppression records ({len(result)} records):",
+                    "data": {"suppressions": result, "count": len(result)}
                 }
+            elif isinstance(result, dict):
+                if result.get("status") == "success":
+                    return {
+                        "message": "Here are your email suppression records:",
+                        "data": result
+                    }
+                else:
+                    return {
+                        "message": f"Couldn't retrieve suppression records: {result.get('message', 'Unknown error')}",
+                        "data": result
+                    }
             else:
                 return {
-                    "message": f"Couldn't retrieve suppression records: {result.get('message', 'Unknown error')}",
-                    "data": result
+                    "message": "Suppression records retrieved but format is unexpected",
+                    "data": {"raw_result": str(result)}
                 }
         except Exception as e:
             return {
