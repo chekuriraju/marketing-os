@@ -159,7 +159,6 @@ def chat_interface():
         .message { margin-bottom: 15px; max-width: 80%; padding: 12px 16px; border-radius: 18px; line-height: 1.4; word-wrap: break-word; }
         .message.user { background: #667eea; color: white; margin-left: auto; border-bottom-right-radius: 4px; }
         .message.agent { background: white; color: #333; border: 1px solid #e0e0e0; border-bottom-left-radius: 4px; }
-        .message .intent { font-size: 11px; opacity: 0.7; margin-top: 4px; font-style: italic; }
         .chat-input { padding: 20px; background: white; border-top: 1px solid #e0e0e0; }
         .input-container { display: flex; gap: 10px; }
         .chat-input input { flex: 1; padding: 12px 16px; border: 2px solid #e0e0e0; border-radius: 25px; font-size: 16px; outline: none; transition: border-color 0.3s; }
@@ -218,7 +217,7 @@ def chat_interface():
                 if (data.result && data.result.supported_intents) {
                     agentMessage += '\\n\\nSupported intents:\\n' + data.result.supported_intents.join('\\n');
                 }
-                addMessage(agentMessage, 'agent', data.intent, data.confidence);
+                addMessage(agentMessage, 'agent');
             } catch (error) {
                 addMessage('Sorry, I encountered an error. Please try again.', 'agent');
                 console.error('Error:', error);
@@ -233,9 +232,7 @@ def chat_interface():
             const messageDiv = document.createElement('div');
             messageDiv.className = `message ${type}`;
             let content = text;
-            if (intent && confidence) {
-                content += `<div class="intent">Intent: ${intent} (confidence: ${confidence})</div>`;
-            }
+            // Don't show intent/confidence to users - this is debugging information
             messageDiv.innerHTML = content.replace(/\\n/g, '<br>');
             messagesDiv.appendChild(messageDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
