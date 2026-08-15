@@ -33,10 +33,21 @@ def setup_logging():
     root_logger = logging.getLogger()
     root_logger.setLevel(getattr(logging, log_level))
     
+    # Small filter to normalize logger names (strip accidental whitespace)
+    class NormalizeLoggerNameFilter(logging.Filter):
+        def filter(self, record):
+            # Remove any whitespace characters that may have been introduced
+            # into the logger name to ensure consistent JSON output.
+            if hasattr(record, "name") and isinstance(record.name, str):
+                # Collapse all whitespace characters
+                record.name = "".join(record.name.split())
+            return True
+
     # Console handler
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setLevel(getattr(logging, log_level))
     console_handler.setFormatter(formatter)
+    console_handler.addFilter(NormalizeLoggerNameFilter())
     root_logger.addHandler(console_handler)
     
     # Different logging for production vs development
