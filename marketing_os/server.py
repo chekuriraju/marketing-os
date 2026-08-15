@@ -466,6 +466,86 @@ async def get_sendgrid_event_stats():
         raise HTTPException(status_code=500, detail=f"Error retrieving event stats: {str(e)}")
 
 
+@app.get(
+    "/sendgrid/events/export",
+    tags=["SendGrid Events"],
+    summary="Export stored SendGrid events as CSV",
+    description="""
+    Stream stored SendGrid events as a CSV file for download. When the application
+    uses a database backend this endpoint will paginate results and stream them to
+    the client to avoid large memory usage.
+    """,
+    responses={
+        200: {"description": "CSV file streamed successfully"},
+        500: {"description": "Server error"}
+    }
+)
+async def export_sendgrid_events(event_type: Optional[str] = Query(None, description="Optional event type to filter")):
+    """Export stored SendGrid events as CSV (streamed)."""
+    try:
+        from .database.event_repository import EmailEventRepository
+        import csv
+        import io
+        from fastapi.responses import StreamingResponse
+        manager = event_manager
+
+        # If using DB, stream in chunks to avoid large memory usage
+        use_db = getattr(manager, "_use_database", False)
+        if use_db:
+            repo = EmailEventRepository()
+            total = repo.get_event_count()
+            chunk_size = 500
+
+            def iter_csv():
+                header = [
+                    "id", "event_type", "email", "timestamp", "sg_event_id",
+                    "sg_message_id", "url", "user_agent", "ip", "response",
+                    "reason", "category", "processed_at", "lead_id"
+                ]
+                # Yield header
+                out = io.StringIO()
+                writer = csv.writer(out)
+                writer.writerow(header)
+                yield out.getvalue()
+                out.truncate(0); out.seek(0)
+
+                offset = 0
+                while True:
+                    rows = repo.get_events(limit=chunk_size, event_type=event_type, offset=offset)
+                    if not rows:
+                        break
+                    out = io.StringIO()
+                    writer = csv.writer(out)
+                    for r in rows:
+                        writer.writerow([r.get(h) for h in header])
+                    yield out.getvalue()
+                    offset += len(rows)
+
+            filename = f"sendgrid_events_{int(time.time())}.csv"
+            return StreamingResponse(iter_csv(), media_type="text/csv", headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            })
+        else:
+            # In-memory fallback: collect events and return as single CSV response
+            events = manager.get_events(limit=manager.get_event_count(), event_type=event_type)
+            header = [
+                "id", "event_type", "email", "timestamp", "sg_event_id",
+                "sg_message_id", "url", "user_agent", "ip", "response",
+                "reason", "category", "processed_at", "lead_id"
+            ]
+            out = io.StringIO()
+            writer = csv.writer(out)
+            writer.writerow(header)
+            for r in events:
+                writer.writerow([r.get(h) for h in header])
+            filename = f"sendgrid_events_{int(time.time())}.csv"
+            return Response(content=out.getvalue(), media_type="text/csv", headers={
+                "Content-Disposition": f'attachment; filename="{filename}"'
+            })
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error exporting events: {str(e)}")
+
+
 @app.delete(
     "/sendgrid/events",
     tags=["SendGrid Events"],
