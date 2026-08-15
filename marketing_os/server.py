@@ -139,7 +139,7 @@ def root():
     return {"status": "ok", "message": "marketing-os MCP server running", "version": "2.2.0"}
 
 @app.get("/chat", tags=["Chat Agent"])
-def chat_interface():
+def serve_chat_interface():
     """Serve the chat interface HTML page."""
     chat_html = """
 <!DOCTYPE html>
