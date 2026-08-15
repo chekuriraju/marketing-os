@@ -217,6 +217,19 @@ def chat_interface():
                 if (data.result && data.result.supported_intents) {
                     agentMessage += '\\n\\nSupported intents:\\n' + data.result.supported_intents.join('\\n');
                 }
+
+                // If a download URL is provided (large dataset), append a direct link
+                if (data.result && data.result.download_url) {
+                    const url = data.result.download_url;
+                    const preview = data.result.preview_count ? data.result.preview_count : null;
+                    agentMessage += '
+
+Full dataset available for download: <a href="' + url + '" target="_blank">Download CSV</a>';
+                    if (preview) {
+                        agentMessage += ' (showing preview of ' + preview + ' items)';
+                    }
+                }
+
                 addMessage(agentMessage, 'agent');
             } catch (error) {
                 addMessage('Sorry, I encountered an error. Please try again.', 'agent');
