@@ -4,7 +4,7 @@ from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, Response
 import time
 
 from . import logging_config
@@ -87,7 +87,7 @@ app = FastAPI(
     - Try: "Show email statistics"
     - Try: "Get events from the database"
     """,
-    version="2.2.0",
+    version="2.2.1",
     docs_url="/docs",
     redoc_url="/redoc",
     lifespan=lifespan,
@@ -242,7 +242,11 @@ def chat_interface():
 </body>
 </html>
 """
-    return HTMLResponse(content=chat_html)
+    response = Response(content=chat_html, media_type="text/html")
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 @app.get("/ui", tags=["Chat Agent"])
 def ui_redirect():
