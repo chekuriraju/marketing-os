@@ -146,21 +146,50 @@ class ChatAgent:
             }
     
     def _get_email_stats(self) -> Dict[str, Any]:
-        """Get SendGrid email statistics."""
+        """Get email statistics.
+
+        Prefer local event statistics (fast) and fall back to the SendGrid API only when
+        no local events exist. Limit large external responses to avoid freezing the UI.
+        """
         try:
-            result = sendgrid_get_stats({
+            # Prefer local event stats (fast, no network)
+            try:
+                local_stats = self.event_manager.get_event_stats()
+            except Exception:
+                local_stats = None
+
+            if local_stats and isinstance(local_stats, dict) and local_stats.get("total_events", 0) > 0:
+                return {
+                    "message": f"Here are your email statistics (based on stored events):",
+                    "data": {"stats": local_stats}
+                }
+
+            # No local events available, call SendGrid but limit results to keep responses small
+            sg_args = {
                 "start_date": "2026-01-01",
-                "end_date": "2026-12-31"
-            })
-            
+                "end_date": "2026-12-31",
+                "limit": 50  # prevent huge payloads
+            }
+            result = sendgrid_get_stats(sg_args)
+
             # Handle different response types from SendGrid
             if isinstance(result, list):
+                # Truncate to a reasonable number of points
+                truncated = result[:50]
                 return {
-                    "message": f"Here are your email statistics ({len(result)} data points):",
-                    "data": {"stats": result, "count": len(result)}
+                    "message": f"Here are your email statistics ({len(result)} data points, showing first {len(truncated)}):",
+                    "data": {"stats": truncated, "total_count": len(result)}
                 }
             elif isinstance(result, dict):
                 if result.get("status") == "success":
+                    # If SendGrid returned a wrapped success object, try to keep payload small
+                    stats = result.get("stats") if isinstance(result.get("stats"), list) else None
+                    if isinstance(stats, list):
+                        truncated = stats[:50]
+                        return {
+                            "message": f"Here are your email statistics ({len(stats)} data points, showing first {len(truncated)}):",
+                            "data": {"stats": truncated, "total_count": len(stats)}
+                        }
                     return {
                         "message": "Here are your email statistics:",
                         "data": result
