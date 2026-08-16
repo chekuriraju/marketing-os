@@ -222,9 +222,7 @@ def serve_chat_interface():
                 if (data.result && data.result.download_url) {
                     const url = data.result.download_url;
                     const preview = data.result.preview_count ? data.result.preview_count : null;
-                    agentMessage += '
-
-Full dataset available for download: <a href="' + url + '" target="_blank">Download CSV</a>';
+                    agentMessage += '<br><br>Full dataset available for download: <a href="' + url + '" target="_blank">Download CSV</a>';
                     if (preview) {
                         agentMessage += ' (showing preview of ' + preview + ' items)';
                     }
