@@ -201,6 +201,95 @@ def serve_chat_interface():
         const API_URL = '/chat/api/';
         function handleKeyPress(event) { if (event.key === 'Enter') sendMessage(); }
         function sendSuggestion(text) { document.getElementById('messageInput').value = text; sendMessage(); }
+        
+        function formatResultData(result) {
+            let formatted = '';
+            
+            // Handle supported intents
+            if (result.supported_intents) {
+                formatted += '<br><br><strong>Supported intents:</strong><br>';
+                result.supported_intents.forEach(intent => {
+                    formatted += '• ' + intent + '<br>';
+                });
+            }
+            
+            // Handle statistics
+            if (result.stats) {
+                formatted += '<br><br><strong>Statistics:</strong><br>';
+                if (result.stats.total_events !== undefined) {
+                    formatted += 'Total events: ' + result.stats.total_events + '<br>';
+                }
+                if (result.stats.by_type) {
+                    formatted += 'By type:<br>';
+                    for (const [type, count] of Object.entries(result.stats.by_type)) {
+                        formatted += '  - ' + type + ': ' + count + '<br>';
+                    }
+                }
+                if (Array.isArray(result.stats)) {
+                    formatted += 'Data points: ' + result.stats.length + '<br>';
+                }
+            }
+            
+            // Handle events
+            if (result.events) {
+                formatted += '<br><br><strong>Recent Events (' + result.count + '):</strong><br>';
+                result.events.slice(0, 5).forEach(event => {
+                    formatted += '• ' + event.event_type + ' - ' + event.email + '<br>';
+                });
+                if (result.count > 5) {
+                    formatted += '... and ' + (result.count - 5) + ' more<br>';
+                }
+            }
+            
+            // Handle system status
+            if (result.status && result.components) {
+                formatted += '<br><br><strong>System Status:</strong><br>';
+                formatted += 'Overall: ' + result.status + '<br>';
+                formatted += 'Components:<br>';
+                for (const [component, status] of Object.entries(result.components)) {
+                    formatted += '  - ' + component + ': ' + status.status + '<br>';
+                }
+            }
+            
+            // Handle activity
+            if (result.activity) {
+                formatted += '<br><br><strong>Email Activity (' + result.count + '):</strong><br>';
+                result.activity.slice(0, 5).forEach(activity => {
+                    formatted += '• ' + JSON.stringify(activity).substring(0, 100) + '...<br>';
+                });
+            }
+            
+            // Handle email stats with download URL
+            if (result.download_url) {
+                const preview = result.preview_count ? result.preview_count : null;
+                formatted += '<br><br>Full dataset available for download: <a href="' + result.download_url + '" target="_blank">Download CSV</a>';
+                if (preview) {
+                    formatted += ' (showing preview of ' + preview + ' items)';
+                }
+            }
+            
+            // Handle suppressions
+            if (result.suppressions) {
+                formatted += '<br><br><strong>Suppression Records (' + result.count + '):</strong><br>';
+                result.suppressions.slice(0, 5).forEach(suppression => {
+                    formatted += '• ' + JSON.stringify(suppression).substring(0, 100) + '...<br>';
+                });
+            }
+            
+            // Handle lead information
+            if (result.email && result.note) {
+                formatted += '<br><br><strong>Lead Information:</strong><br>';
+                formatted += 'Email: ' + result.email + '<br>';
+                formatted += 'Note: ' + result.note + '<br>';
+            }
+            
+            // Handle campaign information
+            if (result.note) {
+                formatted += '<br><br><strong>Note:</strong> ' + result.note + '<br>';
+            }
+            
+            return formatted;
+        }
         async function sendMessage() {
             const input = document.getElementById('messageInput');
             const button = document.getElementById('sendButton');
@@ -214,18 +303,10 @@ def serve_chat_interface():
                 const response = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message: message }) });
                 const data = await response.json();
                 let agentMessage = data.message;
-                if (data.result && data.result.supported_intents) {
-                    agentMessage += '\\n\\nSupported intents:\\n' + data.result.supported_intents.join('\\n');
-                }
-
-                // If a download URL is provided (large dataset), append a direct link
-                if (data.result && data.result.download_url) {
-                    const url = data.result.download_url;
-                    const preview = data.result.preview_count ? data.result.preview_count : null;
-                    agentMessage += '<br><br>Full dataset available for download: <a href="' + url + '" target="_blank">Download CSV</a>';
-                    if (preview) {
-                        agentMessage += ' (showing preview of ' + preview + ' items)';
-                    }
+                
+                // Format and append result data if available
+                if (data.result) {
+                    agentMessage += formatResultData(data.result);
                 }
 
                 addMessage(agentMessage, 'agent');
@@ -244,7 +325,7 @@ def serve_chat_interface():
             messageDiv.className = `message ${type}`;
             let content = text;
             // Don't show intent/confidence to users - this is debugging information
-            messageDiv.innerHTML = content.replace(/\\n/g, '<br>');
+            messageDiv.innerHTML = content;
             messagesDiv.appendChild(messageDiv);
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
