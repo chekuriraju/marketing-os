@@ -353,7 +353,7 @@ def serve_chat_interface():
 </html>
 """
     response = Response(content=chat_html, media_type="text/html")
-    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+    response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate, max-age=0"
     response.headers["Pragma"] = "no-cache"
     response.headers["Expires"] = "0"
     return response
