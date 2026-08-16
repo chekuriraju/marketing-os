@@ -91,6 +91,9 @@ class ChatAgent:
         elif intent.intent_type == IntentType.GET_EVENT_STATS:
             return self._get_event_stats()
         
+        elif intent.intent_type == IntentType.GET_EVENTS_BY_EMAIL:
+            return self._get_events_by_email(intent.parameters)
+        
         elif intent.intent_type == IntentType.HELP:
             return self._get_help()
         
@@ -361,6 +364,34 @@ class ChatAgent:
         except Exception as e:
             return {
                 "message": f"Error retrieving event stats: {str(e)}",
+                "data": None
+            }
+    
+    def _get_events_by_email(self, params: Dict[str, Any]) -> Dict[str, Any]:
+        """Get events for a specific email address."""
+        email = params.get("email")
+        
+        if not email:
+            return {
+                "message": "I need an email address to get events. Try: 'Get events for user@example.com'",
+                "data": None
+            }
+        
+        try:
+            events = self.event_manager.get_events_by_email(email, limit=20)
+            if events and len(events) > 0:
+                return {
+                    "message": f"Here are the events for {email}:",
+                    "data": {"events": events, "count": len(events), "email": email}
+                }
+            else:
+                return {
+                    "message": f"No events found for {email}. This email may not have any tracked activity yet.",
+                    "data": {"events": [], "count": 0, "email": email}
+                }
+        except Exception as e:
+            return {
+                "message": f"Error retrieving events for {email}: {str(e)}",
                 "data": None
             }
     

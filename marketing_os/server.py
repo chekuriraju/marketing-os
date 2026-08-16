@@ -213,7 +213,7 @@ def serve_chat_interface():
                 });
             }
             
-            // Handle statistics
+            // Handle statistics (both nested and direct formats)
             if (result.stats) {
                 formatted += '<br><br><strong>Statistics:</strong><br>';
                 if (result.stats.total_events !== undefined) {
@@ -228,13 +228,31 @@ def serve_chat_interface():
                 if (Array.isArray(result.stats)) {
                     formatted += 'Data points: ' + result.stats.length + '<br>';
                 }
+            } else if (result.total_events !== undefined) {
+                // Handle direct event stats format
+                formatted += '<br><br><strong>Statistics:</strong><br>';
+                formatted += 'Total events: ' + result.total_events + '<br>';
+                if (result.by_type) {
+                    formatted += 'By type:<br>';
+                    for (const [type, count] of Object.entries(result.by_type)) {
+                        formatted += '  - ' + type + ': ' + count + '<br>';
+                    }
+                }
+                if (result.oldest_timestamp) {
+                    formatted += 'Oldest event: ' + new Date(result.oldest_timestamp * 1000).toLocaleString() + '<br>';
+                }
+                if (result.newest_timestamp) {
+                    formatted += 'Newest event: ' + new Date(result.newest_timestamp * 1000).toLocaleString() + '<br>';
+                }
             }
             
             // Handle events
             if (result.events) {
-                formatted += '<br><br><strong>Recent Events (' + result.count + '):</strong><br>';
+                const email = result.email ? ' for ' + result.email : '';
+                formatted += '<br><br><strong>Recent Events' + email + ' (' + result.count + '):</strong><br>';
                 result.events.slice(0, 5).forEach(event => {
-                    formatted += '• ' + event.event_type + ' - ' + event.email + '<br>';
+                    const timestamp = event.timestamp ? new Date(event.timestamp * 1000).toLocaleString() : 'Unknown time';
+                    formatted += '• ' + event.event_type + ' - ' + timestamp + '<br>';
                 });
                 if (result.count > 5) {
                     formatted += '... and ' + (result.count - 5) + ' more<br>';

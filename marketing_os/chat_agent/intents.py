@@ -25,6 +25,7 @@ class IntentType(Enum):
     # Database Intents
     GET_EVENTS = "get_events"
     GET_EVENT_STATS = "get_event_stats"
+    GET_EVENTS_BY_EMAIL = "get_events_by_email"
     GET_CAMPAIGN_PERFORMANCE = "get_campaign_performance"
     
     # General Intents
@@ -162,6 +163,25 @@ class IntentRecognizer:
                     "confidence": 0.6
                 }
             ],
+            IntentType.GET_EVENTS_BY_EMAIL: [
+                {
+                    "pattern": r"(get|show|fetch).*event.*for\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
+                    "params": ["email"],
+                    "confidence": 0.95,
+                    "param_mapping": {"email": 2}
+                },
+                {
+                    "pattern": r"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}).*event",
+                    "params": ["email"],
+                    "confidence": 0.9,
+                    "param_mapping": {"email": 1}
+                },
+                {
+                    "pattern": r"(get|show).*event.*email",
+                    "params": [],
+                    "confidence": 0.7
+                }
+            ],
             IntentType.HELP: [
                 {
                     "pattern": r"(help|what.*can.*you.*do|capabilities)",
@@ -240,6 +260,7 @@ class IntentRecognizer:
             "Get campaigns: 'List all campaigns'",
             "Get events: 'Show email events'",
             "Get event stats: 'Show event statistics'",
+            "Get events by email: 'Get events for rajusocial123@gmail.com'",
             "Help: 'What can you do?' or 'Help'",
             "Status: 'Status check' or 'How are you?'"
         ]
