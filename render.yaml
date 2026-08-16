@@ -2,7 +2,7 @@ services:
   - type: web
     name: marketing-os
     env: python
-    # Deployed chat interface fix
+    # Deployed chat interface fix - routing conflicts resolved
     buildCommand: pip install -e .
     startCommand: uvicorn marketing_os.server:app --host 0.0.0.0 --port $PORT
     envVars:
