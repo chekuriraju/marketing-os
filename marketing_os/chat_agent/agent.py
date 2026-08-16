@@ -86,13 +86,10 @@ class ChatAgent:
             return self._get_campaigns()
         
         elif intent.intent_type == IntentType.GET_EVENTS:
-            return self._get_events()
+            return self._get_events(intent.parameters)
         
         elif intent.intent_type == IntentType.GET_EVENT_STATS:
             return self._get_event_stats()
-        
-        elif intent.intent_type == IntentType.GET_EVENTS_BY_EMAIL:
-            return self._get_events_by_email(intent.parameters)
         
         elif intent.intent_type == IntentType.HELP:
             return self._get_help()
@@ -339,8 +336,12 @@ class ChatAgent:
             "data": {"note": "Campaign management is available through the database layer"}
         }
     
-    def _get_events(self) -> Dict[str, Any]:
+    def _get_events(self, params: Dict[str, Any] = None) -> Dict[str, Any]:
         """Get stored email events from database."""
+        # Check if an email was provided in parameters
+        if params and params.get("email"):
+            return self._get_events_by_email(params)
+            
         try:
             events = self.event_manager.get_events(limit=10)
             return {
@@ -350,20 +351,6 @@ class ChatAgent:
         except Exception as e:
             return {
                 "message": f"Error retrieving events: {str(e)}",
-                "data": None
-            }
-    
-    def _get_event_stats(self) -> Dict[str, Any]:
-        """Get event statistics from database."""
-        try:
-            stats = self.event_manager.get_event_stats()
-            return {
-                "message": "Here are your email event statistics:",
-                "data": stats
-            }
-        except Exception as e:
-            return {
-                "message": f"Error retrieving event stats: {str(e)}",
                 "data": None
             }
     
@@ -392,6 +379,20 @@ class ChatAgent:
         except Exception as e:
             return {
                 "message": f"Error retrieving events for {email}: {str(e)}",
+                "data": None
+            }
+    
+    def _get_event_stats(self) -> Dict[str, Any]:
+        """Get event statistics from database."""
+        try:
+            stats = self.event_manager.get_event_stats()
+            return {
+                "message": "Here are your email event statistics:",
+                "data": stats
+            }
+        except Exception as e:
+            return {
+                "message": f"Error retrieving event stats: {str(e)}",
                 "data": None
             }
     

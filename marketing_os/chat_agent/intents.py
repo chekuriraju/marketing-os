@@ -25,7 +25,6 @@ class IntentType(Enum):
     # Database Intents
     GET_EVENTS = "get_events"
     GET_EVENT_STATS = "get_event_stats"
-    GET_EVENTS_BY_EMAIL = "get_events_by_email"
     GET_CAMPAIGN_PERFORMANCE = "get_campaign_performance"
     
     # General Intents
@@ -153,18 +152,6 @@ class IntentRecognizer:
             ],
             IntentType.GET_EVENTS: [
                 {
-                    "pattern": r"(get|show|fetch).*event",
-                    "params": [],
-                    "confidence": 0.7
-                },
-                {
-                    "pattern": r"(event|webhook).*data",
-                    "params": [],
-                    "confidence": 0.6
-                }
-            ],
-            IntentType.GET_EVENTS_BY_EMAIL: [
-                {
                     "pattern": r"(get|show|fetch).*event.*for\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
                     "params": ["email"],
                     "confidence": 0.95,
@@ -177,9 +164,14 @@ class IntentRecognizer:
                     "param_mapping": {"email": 1}
                 },
                 {
-                    "pattern": r"(get|show).*event.*email",
+                    "pattern": r"(get|show|fetch).*event",
                     "params": [],
                     "confidence": 0.7
+                },
+                {
+                    "pattern": r"(event|webhook).*data",
+                    "params": [],
+                    "confidence": 0.6
                 }
             ],
             IntentType.HELP: [
@@ -258,9 +250,8 @@ class IntentRecognizer:
             "Get lead: 'Find lead with email user@example.com'",
             "Create lead: 'Create lead for user@example.com'",
             "Get campaigns: 'List all campaigns'",
-            "Get events: 'Show email events'",
+            "Get events: 'Show email events' or 'Get events for rajusocial123@gmail.com'",
             "Get event stats: 'Show event statistics'",
-            "Get events by email: 'Get events for rajusocial123@gmail.com'",
             "Help: 'What can you do?' or 'Help'",
             "Status: 'Status check' or 'How are you?'"
         ]
