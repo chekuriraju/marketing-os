@@ -30,6 +30,35 @@ logging_config.setup_logging()
 
 logger = logging.getLogger(__name__)
 
+# Setup Sentry Application Monitoring
+sentry_dsn = os.environ.get("SENTRY_DSN")
+if sentry_dsn:
+    import sentry_sdk
+    from sentry_sdk.integrations.fastapi import FastApiIntegration
+    from sentry_sdk.integrations.starlette import StarletteIntegration
+    from sentry_sdk.integrations.sqlalchemy import SqlalchemyIntegration
+
+    from sentry_sdk.integrations.logging import LoggingIntegration
+
+    sentry_sdk.init(
+        dsn=sentry_dsn,
+        environment=os.environ.get("APP_ENV", "development"),
+        traces_sample_rate=float(os.environ.get("SENTRY_TRACES_SAMPLE_RATE", "1.0")),
+        profiles_sample_rate=float(os.environ.get("SENTRY_PROFILES_SAMPLE_RATE", "1.0")),
+        send_default_pii=False,  # Do not send Personally Identifiable Information (IPs, cookies, headers)
+        auto_session_tracking=False,  # GlitchTip does not support sessions
+        debug=True,  # Enable debug logging
+        integrations=[
+            StarletteIntegration(transaction_style="endpoint"),
+            FastApiIntegration(),
+            SqlalchemyIntegration(),
+            LoggingIntegration(level=logging.INFO, event_level=logging.ERROR),
+        ],
+    )
+
+    logger.info("Sentry monitoring initialized successfully")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan manager for startup and shutdown events."""
@@ -732,3 +761,15 @@ async def marketo_health():
             "marketo_configured": False,
             "message": str(e)
         }
+
+
+@app.get("/sentry-debug", tags=["Monitoring"], summary="Trigger test error for Sentry")
+async def trigger_sentry_error():
+    """Trigger a test error to test Sentry integration."""
+    import time
+    import random
+    logger.info("Triggering intentional test exception for Sentry monitoring")
+    # Generate a unique error message to avoid deduplication
+    unique_id = random.randint(10000, 99999)
+    raise RuntimeError(f"Test error #{unique_id} for Sentry monitoring at {time.time()}")
+
