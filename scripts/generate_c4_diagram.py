@@ -95,22 +95,24 @@ C4Container
     Person(user, "User / API Client", "Accesses Web Interface or REST/MCP Endpoints.")
 
     System_Boundary(marketing_os_boundary, "Marketing OS System") {{
-        Container(web_app, "FastAPI Web & MCP Server", "Python / FastAPI", "Exposes REST endpoints, Chat UI static files, and MCP protocol.")
-        Container(chat_agent, "AI Chat Agent Engine", "Python", "Classifies user intent, constructs tools context, and executes actions.")
-        ContainerDb(database, "Database", "PostgreSQL / SQLite", "Persists email events, lead records, campaigns, and execution logs.")
-        Container(cli, "CLI Utility", "Python / Click", "Command-line tool for triggering marketing tasks and sync operations.")
+        Container(web_app, "FastAPI Server", "Python / FastAPI", "Exposes REST endpoints & Chat UI static files.")
+        Container(chat_agent, "AI Chat Engine", "Python", "Classifies user intent & executes actions.")
+        ContainerDb(database, "Database", "PostgreSQL / SQLite", "Persists events, leads, and campaigns.")
+        Container(cli, "CLI Utility", "Python / Click", "CLI tool for triggering marketing tasks.")
     }}
 
-    System_Ext(sendgrid, "SendGrid", "Email Delivery Service")
-    System_Ext(marketo, "Marketo", "Marketing Automation Platform")
+    System_Ext(sendgrid, "SendGrid API", "Email Service")
+    System_Ext(marketo, "Marketo API", "Marketing Automation")
 
-    Rel(user, web_app, "HTTP Requests", "Port 4000")
-    Rel(user, cli, "Runs CLI commands", "Shell")
-    Rel(web_app, chat_agent, "Delegates chat & intent processing", "In-Process Call")
-    Rel(chat_agent, database, "Reads / Writes state & logs", "SQLAlchemy ORM")
-    Rel(web_app, database, "Persists webhook events & metrics", "SQLAlchemy ORM")
-    Rel(chat_agent, sendgrid, "Executes email tools", "HTTPS")
-    Rel(chat_agent, marketo, "Executes lead/campaign tools", "HTTPS")
+    Rel_D(user, web_app, "Uses REST & Web UI", "HTTP")
+    Rel_D(user, cli, "Runs CLI commands", "Shell")
+
+    Rel_R(web_app, chat_agent, "Routes chat requests", "In-Process")
+    Rel_D(web_app, database, "Persists webhook events", "SQLAlchemy")
+    Rel_D(chat_agent, database, "Reads & writes state", "SQLAlchemy")
+
+    Rel_R(chat_agent, sendgrid, "Executes email tools", "HTTPS")
+    Rel_R(chat_agent, marketo, "Executes lead tools", "HTTPS")
 ```
 
 ---
