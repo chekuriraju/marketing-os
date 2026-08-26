@@ -1,0 +1,39 @@
+name: Auto Update C4 Architecture Diagrams
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  pull_request:
+    branches:
+      - main
+      - master
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  update-c4-diagram:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.10'
+
+      - name: Generate C4 Architecture Diagram
+        run: python scripts/generate_c4_diagram.py
+
+      - name: Commit and Push if changed
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add docs/architecture/C4_DIAGRAMS.md
+          git diff --quiet && git diff --staged --quiet || (git commit -m "docs: update C4 architecture diagrams [skip ci]" && git push)

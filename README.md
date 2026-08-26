@@ -10,6 +10,7 @@ Unified MCP server for SendGrid + Marketo with persistent database storage and A
 - **Chat Agent**: Natural language interface for marketing task execution
 - **MCP Server**: Model Context Protocol for AI agent integration
 - **Health Monitoring**: Comprehensive health checks for all components
+- **Architecture & C4 Diagrams**: Auto-updating interactive C4 diagrams in [`docs/architecture/C4_DIAGRAMS.md`](docs/architecture/C4_DIAGRAMS.md)
 
 ## Quick Start
 
