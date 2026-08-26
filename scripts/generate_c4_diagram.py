@@ -51,9 +51,9 @@ def generate_markdown():
     models = extract_models()
     tools = extract_tools()
 
-    routes_summary = ", ".join([f"{r[0]} {r[1]}" for r in routes[:8]]) if routes else "API Endpoints"
-    models_summary = ", ".join(models[:8]) if models else "Data Models"
-    tools_summary = ", ".join(tools[:8]) if tools else "Integration Tools"
+    routes_summary = "<br/>".join([f"• {r[0]} {r[1]}" for r in routes[:6]]) if routes else "API Endpoints"
+    models_summary = "<br/>".join([f"• {m}" for m in models[:6]]) if models else "Data Models"
+    tools_summary = "<br/>".join([f"• {t}" for t in tools[:6]]) if tools else "Integration Tools"
 
     content = f"""# System Architecture & C4 Diagrams
 
@@ -63,87 +63,86 @@ This document is automatically generated and updated by `scripts/generate_c4_dia
 
 ## 1. System Context Diagram (Level 1)
 
-High-level view of Marketing OS and its external boundary actors.
+High-level view of Marketing OS and external systems.
 
 ```mermaid
-C4Context
-    title System Context Diagram for Marketing OS
+graph TD
+    User["👤 Marketing Specialist / Admin<br/><i>(Interacts via Chat UI or REST API)</i>"]
 
-    Person(user, "Marketing Specialist / Admin", "Interacts via Natural Language Chat UI or REST API.")
-    System(marketing_os, "Marketing OS", "Unified MCP Server & AI Chat Agent for SendGrid + Marketo automation.")
+    subgraph SystemBoundary [" 🟢 Marketing OS System "]
+        MOS["<b>Marketing OS</b><br/>Unified MCP Server & AI Chat Agent"]
+    end
 
-    System_Ext(sendgrid, "SendGrid API", "Email delivery, status, and event webhooks.")
-    System_Ext(marketo, "Marketo API", "Lead management, campaign triggers, and analytics.")
-    System_Ext(llm, "LLM Provider (OpenAI/Gemini)", "Natural language intent classification and tool execution.")
+    SendGrid["📧 <b>SendGrid API</b><br/>Email Delivery & Webhooks"]
+    Marketo["📊 <b>Marketo API</b><br/>Leads & Campaigns"]
+    LLM["🧠 <b>LLM Provider</b><br/>OpenAI / Gemini"]
 
-    Rel(user, marketing_os, "Uses", "HTTP / REST / Web UI")
-    Rel(marketing_os, sendgrid, "Sends emails & fetches stats", "HTTPS / REST")
-    Rel(marketing_os, marketo, "Syncs leads & campaigns", "HTTPS / REST")
-    Rel(marketing_os, llm, "Processes prompts & intents", "HTTPS / REST")
+    User -->|"Uses Web UI & REST"| MOS
+    MOS -->|"Send Emails & Stats"| SendGrid
+    MOS -->|"Sync Leads & Campaigns"| Marketo
+    MOS -->|"Process Prompts & Intents"| LLM
 ```
 
 ---
 
 ## 2. Container Diagram (Level 2)
 
-Containers and deployable units within Marketing OS.
+Deployable units and containers within Marketing OS.
 
 ```mermaid
-C4Container
-    title Container Diagram for Marketing OS
+graph TD
+    User["👤 User / API Client"]
 
-    Person(user, "User / API Client", "Accesses Web Interface or REST/MCP Endpoints.")
+    subgraph AppBoundary [" 📦 Marketing OS Container Boundary "]
+        direction TB
+        WebApp["🌐 <b>FastAPI Web & MCP Server</b><br/>REST Endpoints & Chat UI"]
+        ChatAgent["🤖 <b>AI Chat Engine</b><br/>Intent Routing & Tools Dispatch"]
+        DB[( "🗄️ <b>Database</b><br/>PostgreSQL / SQLite" )]
+        CLI["💻 <b>CLI Utility</b><br/>Command Line Tasks"]
+    end
 
-    System_Boundary(marketing_os_boundary, "Marketing OS System") {{
-        Container(web_app, "FastAPI Server", "Python / FastAPI", "Exposes REST endpoints & Chat UI static files.")
-        Container(chat_agent, "AI Chat Engine", "Python", "Classifies user intent & executes actions.")
-        ContainerDb(database, "Database", "PostgreSQL / SQLite", "Persists events, leads, and campaigns.")
-        Container(cli, "CLI Utility", "Python / Click", "CLI tool for triggering marketing tasks.")
-    }}
+    SendGrid["📧 SendGrid API"]
+    Marketo["📊 Marketo API"]
 
-    System_Ext(sendgrid, "SendGrid API", "Email Service")
-    System_Ext(marketo, "Marketo API", "Marketing Automation")
+    User -->|"HTTP / Port 4000"| WebApp
+    User -->|"Shell Commands"| CLI
 
-    Rel_D(user, web_app, "Uses REST & Web UI", "HTTP")
-    Rel_D(user, cli, "Runs CLI commands", "Shell")
+    WebApp -->|"In-Process Call"| ChatAgent
+    WebApp -->|"Webhook Events"| DB
+    ChatAgent -->|"Reads / Writes State"| DB
 
-    Rel_R(web_app, chat_agent, "Routes chat requests", "In-Process")
-    Rel_D(web_app, database, "Persists webhook events", "SQLAlchemy")
-    Rel_D(chat_agent, database, "Reads & writes state", "SQLAlchemy")
-
-    Rel_R(chat_agent, sendgrid, "Executes email tools", "HTTPS")
-    Rel_R(chat_agent, marketo, "Executes lead tools", "HTTPS")
+    ChatAgent -->|"HTTPS API"| SendGrid
+    ChatAgent -->|"HTTPS API"| Marketo
 ```
 
 ---
 
 ## 3. Component Diagram (Level 3)
 
-Internal components of the FastAPI Web & MCP Server application container.
+Internal application components inside the FastAPI Web & MCP Server.
 
 ```mermaid
-C4Component
-    title Component Diagram for Marketing OS Application
+graph TD
+    subgraph ServerBoundary [" ⚙️ FastAPI Application Components "]
+        direction TB
+        Server["<b>Server Routes & MCP Handlers</b><br/><code>server.py</code><br/>-------------------<br/>{routes_summary}"]
+        ChatEngine["<b>Chat Agent Engine</b><br/><code>chat_agent/</code><br/>Intent Parser & Router"]
+        Tools["<b>Integration Tools</b><br/><code>tools/</code><br/>-------------------<br/>{tools_summary}"]
+        DataLayer["<b>Data Layer & ORM</b><br/><code>models/</code><br/>-------------------<br/>{models_summary}"]
+        Health["<b>Health Monitor</b><br/><code>health/</code><br/>System Checks"]
+    end
 
-    Container_Boundary(app_boundary, "FastAPI / MCP Server Application") {{
-        Component(server, "Server Routes & MCP Handlers", "FastAPI (`server.py`)", "Endpoints: {routes_summary}")
-        Component(chat_engine, "Chat Agent Engine", "Python (`chat_agent/`)", "Natural language parsing, intent router, tool dispatch.")
-        Component(tools_layer, "Integration Tools", "Python (`tools/`)", "Available integrations: {tools_summary}")
-        Component(models_layer, "Data Layer & ORM", "SQLAlchemy (`models/`)", "Entities: {models_summary}")
-        Component(health_monitor, "Health Monitoring Module", "Python (`health/`)", "Performs readiness, liveness, and system checks.")
-    }}
+    ExtSendGrid["📧 SendGrid API"]
+    ExtMarketo["📊 Marketo API"]
+    Database[("🗄️ Database")]
 
-    System_Ext(sendgrid_api, "SendGrid REST API", "External")
-    System_Ext(marketo_api, "Marketo REST API", "External")
-    ContainerDb(db, "Database (PostgreSQL / SQLite)", "Database")
-
-    Rel(server, chat_engine, "Dispatches /chat requests")
-    Rel(server, health_monitor, "Queries /health")
-    Rel(chat_engine, tools_layer, "Invokes relevant marketing tools")
-    Rel(tools_layer, sendgrid_api, "Makes API calls")
-    Rel(tools_layer, marketo_api, "Makes API calls")
-    Rel(tools_layer, models_layer, "Reads/Writes records")
-    Rel(models_layer, db, "SQL Queries")
+    Server -->|"Dispatches /chat"| ChatEngine
+    Server -->|"Queries Status"| Health
+    ChatEngine -->|"Invokes Tools"| Tools
+    Tools -->|"Calls REST API"| ExtSendGrid
+    Tools -->|"Calls REST API"| ExtMarketo
+    Tools -->|"Reads / Writes"| DataLayer
+    DataLayer -->|"SQL Queries"| Database
 ```
 
 ---
