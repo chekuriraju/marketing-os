@@ -97,7 +97,7 @@ graph TD
         direction TB
         WebApp["🌐 <b>FastAPI Web & MCP Server</b><br/>REST Endpoints & Chat UI"]
         ChatAgent["🤖 <b>AI Chat Engine</b><br/>Intent Routing & Tools Dispatch"]
-        DB[( "🗄️ <b>Database</b><br/>PostgreSQL / SQLite" )]
+        DB[("🗄️ Database<br/>PostgreSQL / SQLite")]
         CLI["💻 <b>CLI Utility</b><br/>Command Line Tasks"]
     end
 
