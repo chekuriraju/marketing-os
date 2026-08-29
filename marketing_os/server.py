@@ -1,5 +1,6 @@
 import os
 import logging
+from pathlib import Path
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException, Query
@@ -392,6 +393,18 @@ def ui_redirect():
     """Redirect to chat interface."""
     from fastapi.responses import RedirectResponse
     return RedirectResponse(url="/chat")
+
+@app.get("/archify.html", tags=["Architecture"], response_class=HTMLResponse)
+@app.get("/architecture", tags=["Architecture"], response_class=HTMLResponse)
+def serve_archify_diagram():
+    """Serve the interactive Archify architecture diagram."""
+    archify_path = Path(__file__).parent.parent / "docs" / "architecture" / "archify.html"
+    if archify_path.exists():
+        return HTMLResponse(content=archify_path.read_text(), status_code=200)
+    return HTMLResponse(
+        content="<h1>Architecture diagram not found. Please run scripts/generate_archify_diagram.py</h1>",
+        status_code=404
+    )
 
 @app.get("/health", tags=["Health"])
 def health():

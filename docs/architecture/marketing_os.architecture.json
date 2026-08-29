@@ -8,7 +8,7 @@
     "output": "docs/architecture/archify.html",
     "visual_preset": "signal-flow",
     "quality_profile": "showcase",
-    "generated_at": "2026-08-29T19:54:06.948367+00:00",
+    "generated_at": "2026-08-29T20:02:17.062579+00:00",
     "views": [
       {
         "id": "runtime-dispatch",
@@ -175,7 +175,7 @@
       "id": "web_server",
       "type": "backend",
       "label": "FastAPI Web Server",
-      "sublabel": "Routes: 6 registered (GET /, GET /chat, GET /ui, GET /health...)",
+      "sublabel": "Routes: 8 registered (GET /, GET /chat, GET /ui, GET /archify.html...)",
       "pos": [
         420,
         180
