@@ -4,6 +4,7 @@ WORKDIR /app
 
 COPY pyproject.toml /app/pyproject.toml
 COPY marketing_os /app/marketing_os
+COPY docs /app/docs
 
 RUN pip install --upgrade pip && \
     pip install .
