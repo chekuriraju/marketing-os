@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-preset="signal-flow">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="generator" content="archify 2.16.0-dev.0">
+  <title>Marketing OS Runtime Architecture</title>
+  <script>
+    (function () {
+      try {
+        var theme = null;
+        try {
+          var param = new URLSearchParams(window.location.search).get('theme');
+          if (param === 'light' || param === 'dark') theme = param;
+          if (new URLSearchParams(window.location.search).get('embed') === '1') {
+            document.documentElement.setAttribute('data-embed', 'true');
+          }
+          if (new URLSearchParams(window.location.search).get('present') === '1') {
+            document.documentElement.setAttribute('data-present', 'true');
+          }
+        } catch (_) {}
+        if (!theme) {
+          try { theme = localStorage.getItem('archify-theme'); } catch (_) {}
+        }
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root, [data-theme="dark"] {
+      --bg: #030712;
+      --panel: #0b1329;
+      --panel-border: #1e293b;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --grid: #111e38;
+      --accent: #38bdf8;
+      --accent-glow: rgba(56, 189, 248, 0.25);
+      
+      --c-external-fill: rgba(30, 41, 59, 0.6);
+      --c-external-stroke: #64748b;
+      --c-frontend-fill: rgba(14, 116, 144, 0.35);
+      --c-frontend-stroke: #06b6d4;
+      --c-backend-fill: rgba(16, 185, 129, 0.25);
+      --c-backend-stroke: #10b981;
+      --c-database-fill: rgba(139, 92, 246, 0.3);
+      --c-database-stroke: #8b5cf6;
+      
+      --edge-stroke: #475569;
+      --edge-active: #38bdf8;
+    }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-dim: #94a3b8;
+      --grid: #e2e8f0;
+      --accent: #0284c7;
+      --accent-glow: rgba(2, 132, 199, 0.15);
+      
+      --c-external-fill: rgba(241, 245, 249, 0.9);
+      --c-external-stroke: #94a3b8;
+      --c-frontend-fill: rgba(207, 250, 254, 0.8);
+      --c-frontend-stroke: #0891b2;
+      --c-backend-fill: rgba(209, 250, 229, 0.8);
+      --c-backend-stroke: #059669;
+      --c-database-fill: rgba(237, 233, 254, 0.8);
+      --c-database-stroke: #7c3aed;
+      
+      --edge-stroke: #94a3b8;
+      --edge-active: #0284c7;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header.arch-header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--panel-border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 100;
+    }
+    .title-group h1 {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .badge {
+      font-size: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--accent-glow);
+      color: var(--accent);
+      border: 1px solid var(--accent);
+    }
+    .title-group p {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      background: var(--bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .view-select {
+      background: var(--bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .viewport {
+      flex: 1;
+      position: relative;
+      overflow: hidden;
+      background-image: radial-gradient(var(--grid) 1px, transparent 1px);
+      background-size: 24px 24px;
+      cursor: grab;
+    }
+    .viewport:active {
+      cursor: grabbing;
+    }
+
+    svg#diagram-canvas {
+      width: 100%;
+      height: 100%;
+      user-select: none;
+    }
+
+    .node {
+      cursor: pointer;
+      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .node rect {
+      stroke-width: 1.5px;
+      rx: 8px;
+      transition: all 0.2s ease;
+    }
+    .node:hover rect {
+      stroke-width: 2.5px;
+      filter: drop-shadow(0 0 10px var(--accent-glow));
+    }
+    .node.type-external rect { fill: var(--c-external-fill); stroke: var(--c-external-stroke); }
+    .node.type-frontend rect { fill: var(--c-frontend-fill); stroke: var(--c-frontend-stroke); }
+    .node.type-backend rect { fill: var(--c-backend-fill); stroke: var(--c-backend-stroke); }
+    .node.type-database rect { fill: var(--c-database-fill); stroke: var(--c-database-stroke); }
+
+    .node-title {
+      font-size: 13px;
+      font-weight: 600;
+      fill: var(--text);
+    }
+    .node-subtitle {
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      fill: var(--text-muted);
+    }
+
+    .edge {
+      fill: none;
+      stroke: var(--edge-stroke);
+      stroke-width: 1.5px;
+      stroke-dasharray: 4 2;
+      animation: flow 20s linear infinite;
+      transition: stroke 0.2s, stroke-width 0.2s;
+    }
+    .edge.active {
+      stroke: var(--edge-active);
+      stroke-width: 2.5px;
+      stroke-dasharray: 6 3;
+    }
+    @keyframes flow {
+      to { stroke-dashoffset: -100; }
+    }
+
+    .edge-label {
+      font-size: 10px;
+      font-family: 'JetBrains Mono', monospace;
+      fill: var(--text-dim);
+      text-anchor: middle;
+      pointer-events: none;
+    }
+
+    /* Drawer Info Panel */
+    #drawer {
+      position: absolute;
+      top: 16px;
+      right: 16px;
+      width: 340px;
+      max-height: calc(100% - 32px);
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      z-index: 50;
+      overflow-y: auto;
+    }
+    #drawer.visible {
+      display: flex;
+    }
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--panel-border);
+      padding-bottom: 8px;
+    }
+    .drawer-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .drawer-close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 16px;
+    }
+    .source-list {
+      list-style: none;
+      margin-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .source-item {
+      background: var(--bg);
+      padding: 6px 10px;
+      border-radius: 4px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      border-left: 3px solid var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <header class="arch-header">
+    <div class="title-group">
+      <h1>
+        Marketing OS Runtime Architecture
+        <span class="badge">Archify v2.16</span>
+      </h1>
+      <p>Unified MCP Server · SendGrid & Marketo Integration · AI Chat Agent · Persistent DB Layer</p>
+    </div>
+    <div class="controls">
+      <select id="viewSelect" class="view-select">
+        <option value="runtime-dispatch">Runtime & MCP Dispatch Flow</option><option value="email-webhook-pipeline">SendGrid Webhook & Event Ingestion</option><option value="chat-agent-intents">AI Chat Agent & Intent Routing</option><option value="database-persistence">Data Persistence Layer</option>
+      </select>
+      <button class="btn" onclick="toggleTheme()">🌗 Theme</button>
+      <button class="btn" onclick="resetZoom()">⟲ Reset Zoom</button>
+      <button class="btn" onclick="exportSvg()">⬇ Export SVG</button>
+    </div>
+  </header>
+
+  <div class="viewport" id="viewport">
+    <svg id="diagram-canvas" viewBox="-20 -70 1390 600">
+      <defs>
+        <marker id="arrowhead" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="var(--edge-stroke)" />
+        </marker>
+        <marker id="arrowhead-active" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+          <polygon points="0 0, 8 3, 0 6" fill="var(--edge-active)" />
+        </marker>
+      </defs>
+
+      <!-- Connections / Edges -->
+      <g id="edges-group">
+        
+        <g class="edge-container" data-from="users" data-to="chat_ui">
+          <line class="edge" id="edge-users-chat_ui"
+                x1="180" y1="210" x2="220" y2="120"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="200.0" y="177.0">Accesses UI</text>
+        </g>
+        <g class="edge-container" data-from="users" data-to="web_server">
+          <line class="edge" id="edge-users-web_server"
+                x1="180" y1="210" x2="420" y2="215"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="300.0" y="224.5">REST Requests</text>
+        </g>
+        <g class="edge-container" data-from="users" data-to="cli_utility">
+          <line class="edge" id="edge-users-cli_utility"
+                x1="180" y1="210" x2="220" y2="300"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="200.0" y="267.0">Runs CLI</text>
+        </g>
+        <g class="edge-container" data-from="chat_ui" data-to="web_server">
+          <line class="edge" id="edge-chat_ui-web_server"
+                x1="380" y1="120" x2="420" y2="215"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="400.0" y="179.5">POST /chat/</text>
+        </g>
+        <g class="edge-container" data-from="cli_utility" data-to="web_server">
+          <line class="edge" id="edge-cli_utility-web_server"
+                x1="380" y1="300" x2="420" y2="215"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="400.0" y="269.5">Invokes commands</text>
+        </g>
+        <g class="edge-container" data-from="web_server" data-to="mcp_router">
+          <line class="edge" id="edge-web_server-mcp_router"
+                x1="620" y1="215" x2="660" y2="122"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="640.0" y="180.5">POST /mcp</text>
+        </g>
+        <g class="edge-container" data-from="web_server" data-to="chat_agent">
+          <line class="edge" id="edge-web_server-chat_agent"
+                x1="620" y1="215" x2="660" y2="242"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="640.0" y="240.5">Dispatches /chat</text>
+        </g>
+        <g class="edge-container" data-from="web_server" data-to="health_monitor">
+          <line class="edge" id="edge-web_server-health_monitor"
+                x1="620" y1="215" x2="420" y2="407"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="520.0" y="323.0">Queries /health</text>
+        </g>
+        <g class="edge-container" data-from="web_server" data-to="sendgrid_events">
+          <line class="edge" id="edge-web_server-sendgrid_events"
+                x1="620" y1="215" x2="660" y2="440"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="640.0" y="339.5">POST /sendgrid/webhook</text>
+        </g>
+        <g class="edge-container" data-from="chat_agent" data-to="intent_classifier">
+          <line class="edge" id="edge-chat_agent-intent_classifier"
+                x1="850" y1="242" x2="660" y2="340"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="755.0" y="303.0">Classifies Intent</text>
+        </g>
+        <g class="edge-container" data-from="chat_agent" data-to="llm_provider">
+          <line class="edge" id="edge-chat_agent-llm_provider"
+                x1="850" y1="242" x2="660" y2="17"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="755.0" y="141.5">Prompt & Completion</text>
+        </g>
+        <g class="edge-container" data-from="chat_agent" data-to="tools">
+          <line class="edge" id="edge-chat_agent-tools"
+                x1="850" y1="242" x2="900" y2="172"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="875.0" y="219.0">Dispatches tool call</text>
+        </g>
+        <g class="edge-container" data-from="chat_agent" data-to="event_repo">
+          <line class="edge" id="edge-chat_agent-event_repo"
+                x1="850" y1="242" x2="900" y2="390"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="875.0" y="328.0">Queries email stats</text>
+        </g>
+        <g class="edge-container" data-from="mcp_router" data-to="tools">
+          <line class="edge" id="edge-mcp_router-tools"
+                x1="850" y1="122" x2="900" y2="172"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="875.0" y="159.0">Executes MCP tool</text>
+        </g>
+        <g class="edge-container" data-from="tools" data-to="sendgrid_api">
+          <line class="edge" id="edge-tools-sendgrid_api"
+                x1="1090" y1="172" x2="1140" y2="120"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="1115.0" y="158.0">Send emails & get stats</text>
+        </g>
+        <g class="edge-container" data-from="tools" data-to="marketo_api">
+          <line class="edge" id="edge-tools-marketo_api"
+                x1="1090" y1="172" x2="1140" y2="220"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="1115.0" y="208.0">Sync leads & campaigns</text>
+        </g>
+        <g class="edge-container" data-from="sendgrid_events" data-to="event_repo">
+          <line class="edge" id="edge-sendgrid_events-event_repo"
+                x1="850" y1="440" x2="900" y2="390"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="875.0" y="427.0">Ingests event batch</text>
+        </g>
+        <g class="edge-container" data-from="event_repo" data-to="db_models">
+          <line class="edge" id="edge-event_repo-db_models"
+                x1="1090" y1="390" x2="900" y2="292"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="995.0" y="353.0">Query & Insert</text>
+        </g>
+        <g class="edge-container" data-from="db_models" data-to="sqlite_postgres">
+          <line class="edge" id="edge-db_models-sqlite_postgres"
+                x1="1090" y1="292" x2="1140" y2="342"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="1115.0" y="329.0">SQL Transactions</text>
+        </g>
+        <g class="edge-container" data-from="health_monitor" data-to="sqlite_postgres">
+          <line class="edge" id="edge-health_monitor-sqlite_postgres"
+                x1="600" y1="407" x2="1140" y2="342"
+                marker-end="url(#arrowhead)" />
+          <text class="edge-label" x="870.0" y="386.5">Connection check</text>
+        </g>
+      </g>
+
+      <!-- Components / Nodes -->
+      <g id="nodes-group">
+        
+        <g class="node type-external" id="node-users" data-id="users"
+           transform="translate(40, 180)" onclick="selectNode('users')">
+          <rect width="140" height="60" />
+          <text class="node-title" x="12" y="24">User / Admin</text>
+          <text class="node-subtitle" x="12" y="44">Web Browser · REST Client </text>
+        </g>
+        <g class="node type-frontend" id="node-chat_ui" data-id="chat_ui"
+           transform="translate(220, 90)" onclick="selectNode('chat_ui')">
+          <rect width="160" height="60" />
+          <text class="node-title" x="12" y="24">Chat UI Webpage</text>
+          <text class="node-subtitle" x="12" y="44">Static HTML/JS (/chat)</text>
+        </g>
+        <g class="node type-frontend" id="node-cli_utility" data-id="cli_utility"
+           transform="translate(220, 270)" onclick="selectNode('cli_utility')">
+          <rect width="160" height="60" />
+          <text class="node-title" x="12" y="24">Click CLI Interface</text>
+          <text class="node-subtitle" x="12" y="44">CLI Utility (cli.py)</text>
+        </g>
+        <g class="node type-backend" id="node-web_server" data-id="web_server"
+           transform="translate(420, 180)" onclick="selectNode('web_server')">
+          <rect width="200" height="70" />
+          <text class="node-title" x="12" y="24">FastAPI Web Server</text>
+          <text class="node-subtitle" x="12" y="44">Routes: 6 registered (GET </text>
+        </g>
+        <g class="node type-backend" id="node-mcp_router" data-id="mcp_router"
+           transform="translate(660, 90)" onclick="selectNode('mcp_router')">
+          <rect width="190" height="65" />
+          <text class="node-title" x="12" y="24">MCP Protocol Router</text>
+          <text class="node-subtitle" x="12" y="44">POST /mcp · Tool Registry </text>
+        </g>
+        <g class="node type-backend" id="node-chat_agent" data-id="chat_agent"
+           transform="translate(660, 210)" onclick="selectNode('chat_agent')">
+          <rect width="190" height="65" />
+          <text class="node-title" x="12" y="24">AI Chat Engine</text>
+          <text class="node-subtitle" x="12" y="44">MarketingChatAgent (/chat/</text>
+        </g>
+        <g class="node type-backend" id="node-intent_classifier" data-id="intent_classifier"
+           transform="translate(660, 310)" onclick="selectNode('intent_classifier')">
+          <rect width="190" height="60" />
+          <text class="node-title" x="12" y="24">Intent Classifier</text>
+          <text class="node-subtitle" x="12" y="44">14 intents (SendGrid, Mark</text>
+        </g>
+        <g class="node type-backend" id="node-tools" data-id="tools"
+           transform="translate(900, 140)" onclick="selectNode('tools')">
+          <rect width="190" height="65" />
+          <text class="node-title" x="12" y="24">Integration MCP Tools</text>
+          <text class="node-subtitle" x="12" y="44">marketo_tools, sendgrid_em</text>
+        </g>
+        <g class="node type-backend" id="node-sendgrid_events" data-id="sendgrid_events"
+           transform="translate(660, 410)" onclick="selectNode('sendgrid_events')">
+          <rect width="190" height="60" />
+          <text class="node-title" x="12" y="24">SendGrid Event Ingestion</text>
+          <text class="node-subtitle" x="12" y="44">Webhook parser & batch pro</text>
+        </g>
+        <g class="node type-database" id="node-event_repo" data-id="event_repo"
+           transform="translate(900, 360)" onclick="selectNode('event_repo')">
+          <rect width="190" height="60" />
+          <text class="node-title" x="12" y="24">Event Repository</text>
+          <text class="node-subtitle" x="12" y="44">EmailEventRepository queri</text>
+        </g>
+        <g class="node type-database" id="node-db_models" data-id="db_models"
+           transform="translate(900, 260)" onclick="selectNode('db_models')">
+          <rect width="190" height="65" />
+          <text class="node-title" x="12" y="24">ORM Data Layer</text>
+          <text class="node-subtitle" x="12" y="44">EmailEvent, Campaign, Lead</text>
+        </g>
+        <g class="node type-backend" id="node-health_monitor" data-id="health_monitor"
+           transform="translate(420, 380)" onclick="selectNode('health_monitor')">
+          <rect width="180" height="55" />
+          <text class="node-title" x="12" y="24">Health Monitor</text>
+          <text class="node-subtitle" x="12" y="44">System & DB Checks (/healt</text>
+        </g>
+        <g class="node type-external" id="node-sendgrid_api" data-id="sendgrid_api"
+           transform="translate(1140, 90)" onclick="selectNode('sendgrid_api')">
+          <rect width="170" height="60" />
+          <text class="node-title" x="12" y="24">SendGrid REST API</text>
+          <text class="node-subtitle" x="12" y="44">Email dispatch, webhooks, </text>
+        </g>
+        <g class="node type-external" id="node-marketo_api" data-id="marketo_api"
+           transform="translate(1140, 190)" onclick="selectNode('marketo_api')">
+          <rect width="170" height="60" />
+          <text class="node-title" x="12" y="24">Marketo REST API</text>
+          <text class="node-subtitle" x="12" y="44">Lead sync, smart lists, ca</text>
+        </g>
+        <g class="node type-external" id="node-llm_provider" data-id="llm_provider"
+           transform="translate(660, -10)" onclick="selectNode('llm_provider')">
+          <rect width="170" height="55" />
+          <text class="node-title" x="12" y="24">LLM Inference API</text>
+          <text class="node-subtitle" x="12" y="44">OpenAI / Google Gemini</text>
+        </g>
+        <g class="node type-database" id="node-sqlite_postgres" data-id="sqlite_postgres"
+           transform="translate(1140, 310)" onclick="selectNode('sqlite_postgres')">
+          <rect width="170" height="65" />
+          <text class="node-title" x="12" y="24">PostgreSQL / SQLite</text>
+          <text class="node-subtitle" x="12" y="44">Persistent database storag</text>
+        </g>
+      </g>
+    </svg>
+
+    <!-- Side Drawer -->
+    <div id="drawer">
+      <div class="drawer-header">
+        <span class="drawer-title" id="drawerTitle">Component Details</span>
+        <button class="drawer-close" onclick="closeDrawer()">✕</button>
+      </div>
+      <div id="drawerContent"></div>
+    </div>
+  </div>
+
+  <script>
+    const IR_DATA = {
+  "$schema": "https://raw.githubusercontent.com/tt-a1i/archify/main/schemas/architecture.schema.json",
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Marketing OS Runtime Architecture",
+    "subtitle": "Unified MCP Server \u00b7 SendGrid & Marketo Integration \u00b7 AI Chat Agent \u00b7 Persistent DB Layer",
+    "output": "docs/architecture/archify.html",
+    "visual_preset": "signal-flow",
+    "quality_profile": "showcase",
+    "generated_at": "2026-08-29T19:54:06.948367+00:00",
+    "views": [
+      {
+        "id": "runtime-dispatch",
+        "label": "Runtime & MCP Dispatch Flow",
+        "focus": [
+          "users",
+          "web_server",
+          "mcp_router",
+          "chat_agent",
+          "tools",
+          "database",
+          "sendgrid_api",
+          "marketo_api"
+        ],
+        "note": "FastAPI receives REST/MCP requests and routes them to AI Chat Agent or direct MCP tool execution."
+      },
+      {
+        "id": "email-webhook-pipeline",
+        "label": "SendGrid Webhook & Event Ingestion",
+        "focus": [
+          "sendgrid_api",
+          "web_server",
+          "sendgrid_events",
+          "event_repo",
+          "database"
+        ],
+        "note": "Real-time webhook delivery events are validated and persisted to SQLite/PostgreSQL."
+      },
+      {
+        "id": "chat-agent-intents",
+        "label": "AI Chat Agent & Intent Routing",
+        "focus": [
+          "users",
+          "chat_ui",
+          "web_server",
+          "chat_agent",
+          "intent_classifier",
+          "tools",
+          "llm_provider"
+        ],
+        "note": "Natural language chat messages are classified into domain intents and executed via tool dispatches."
+      },
+      {
+        "id": "database-persistence",
+        "label": "Data Persistence Layer",
+        "focus": [
+          "event_repo",
+          "db_models",
+          "database",
+          "sqlite_postgres"
+        ],
+        "note": "SQLAlchemy ORM layer persists EmailEvents, Campaigns, Leads, and Activities."
+      }
+    ]
+  },
+  "boundaries": [
+    {
+      "id": "b_client_layer",
+      "label": "Client & User Surfaces",
+      "type": "layer",
+      "components": [
+        "users",
+        "chat_ui",
+        "cli_utility"
+      ]
+    },
+    {
+      "id": "b_marketing_os",
+      "label": "Marketing OS Runtime Boundary",
+      "type": "system",
+      "components": [
+        "web_server",
+        "mcp_router",
+        "chat_agent",
+        "intent_classifier",
+        "tools",
+        "sendgrid_events",
+        "event_repo",
+        "db_models",
+        "health_monitor"
+      ]
+    },
+    {
+      "id": "b_external_services",
+      "label": "External Cloud Services & APIs",
+      "type": "external",
+      "components": [
+        "sendgrid_api",
+        "marketo_api",
+        "llm_provider",
+        "sqlite_postgres"
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "users",
+      "type": "external",
+      "label": "User / Admin",
+      "sublabel": "Web Browser \u00b7 REST Client \u00b7 CLI",
+      "pos": [
+        40,
+        180
+      ],
+      "size": [
+        140,
+        60
+      ],
+      "tags": [
+        "client",
+        "actor"
+      ]
+    },
+    {
+      "id": "chat_ui",
+      "type": "frontend",
+      "label": "Chat UI Webpage",
+      "sublabel": "Static HTML/JS (/chat)",
+      "pos": [
+        220,
+        90
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/static/chat.html",
+          "line": 1,
+          "label": "Web Interface"
+        }
+      ],
+      "tags": [
+        "ui",
+        "frontend"
+      ]
+    },
+    {
+      "id": "cli_utility",
+      "type": "frontend",
+      "label": "Click CLI Interface",
+      "sublabel": "CLI Utility (cli.py)",
+      "pos": [
+        220,
+        270
+      ],
+      "size": [
+        160,
+        60
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/cli.py",
+          "line": 1,
+          "label": "CLI Entry"
+        }
+      ],
+      "tags": [
+        "cli"
+      ]
+    },
+    {
+      "id": "web_server",
+      "type": "backend",
+      "label": "FastAPI Web Server",
+      "sublabel": "Routes: 6 registered (GET /, GET /chat, GET /ui, GET /health...)",
+      "pos": [
+        420,
+        180
+      ],
+      "size": [
+        200,
+        70
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/server.py",
+          "line": 1,
+          "label": "FastAPI App & Endpoints"
+        }
+      ],
+      "tags": [
+        "server",
+        "api",
+        "entrypoint"
+      ]
+    },
+    {
+      "id": "mcp_router",
+      "type": "backend",
+      "label": "MCP Protocol Router",
+      "sublabel": "POST /mcp \u00b7 Tool Registry & Dispatch",
+      "pos": [
+        660,
+        90
+      ],
+      "size": [
+        190,
+        65
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/core/mcp_router.py",
+          "line": 1,
+          "label": "MCP Router"
+        },
+        {
+          "path": "marketing_os/core/tool_registry.py",
+          "line": 1,
+          "label": "Tool Registry"
+        }
+      ],
+      "tags": [
+        "mcp",
+        "core"
+      ]
+    },
+    {
+      "id": "chat_agent",
+      "type": "backend",
+      "label": "AI Chat Engine",
+      "sublabel": "MarketingChatAgent (/chat/)",
+      "pos": [
+        660,
+        210
+      ],
+      "size": [
+        190,
+        65
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/chat_agent/agent.py",
+          "line": 1,
+          "label": "Chat Agent"
+        },
+        {
+          "path": "marketing_os/chat_agent/interface.py",
+          "line": 1,
+          "label": "Chat Interface"
+        }
+      ],
+      "tags": [
+        "ai",
+        "chat"
+      ]
+    },
+    {
+      "id": "intent_classifier",
+      "type": "backend",
+      "label": "Intent Classifier",
+      "sublabel": "14 intents (SendGrid, Marketo, DB)",
+      "pos": [
+        660,
+        310
+      ],
+      "size": [
+        190,
+        60
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/chat_agent/intents.py",
+          "line": 1,
+          "label": "Intent Classifier"
+        }
+      ],
+      "tags": [
+        "nlp",
+        "routing"
+      ]
+    },
+    {
+      "id": "tools",
+      "type": "backend",
+      "label": "Integration MCP Tools",
+      "sublabel": "marketo_tools, sendgrid_email",
+      "pos": [
+        900,
+        140
+      ],
+      "size": [
+        190,
+        65
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/tools/sendgrid_email.py",
+          "line": 1,
+          "label": "SendGrid Tools"
+        },
+        {
+          "path": "marketing_os/tools/marketo_tools.py",
+          "line": 1,
+          "label": "Marketo Tools"
+        }
+      ],
+      "tags": [
+        "tools",
+        "integrations"
+      ]
+    },
+    {
+      "id": "sendgrid_events",
+      "type": "backend",
+      "label": "SendGrid Event Ingestion",
+      "sublabel": "Webhook parser & batch processor",
+      "pos": [
+        660,
+        410
+      ],
+      "size": [
+        190,
+        60
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/core/sendgrid_events.py",
+          "line": 1,
+          "label": "SendGrid Event Manager"
+        }
+      ],
+      "tags": [
+        "webhooks",
+        "ingestion"
+      ]
+    },
+    {
+      "id": "event_repo",
+      "type": "database",
+      "label": "Event Repository",
+      "sublabel": "EmailEventRepository queries & stats",
+      "pos": [
+        900,
+        360
+      ],
+      "size": [
+        190,
+        60
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/database/event_repository.py",
+          "line": 1,
+          "label": "Event Repository"
+        }
+      ],
+      "tags": [
+        "repository",
+        "data"
+      ]
+    },
+    {
+      "id": "db_models",
+      "type": "database",
+      "label": "ORM Data Layer",
+      "sublabel": "EmailEvent, Campaign, Lead, LeadActivity",
+      "pos": [
+        900,
+        260
+      ],
+      "size": [
+        190,
+        65
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/database/models.py",
+          "line": 1,
+          "label": "SQLAlchemy Models"
+        },
+        {
+          "path": "marketing_os/database/connection.py",
+          "line": 1,
+          "label": "DB Connection Engine"
+        }
+      ],
+      "tags": [
+        "orm",
+        "models"
+      ]
+    },
+    {
+      "id": "health_monitor",
+      "type": "backend",
+      "label": "Health Monitor",
+      "sublabel": "System & DB Checks (/health/detailed)",
+      "pos": [
+        420,
+        380
+      ],
+      "size": [
+        180,
+        55
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/health/checks.py",
+          "line": 1,
+          "label": "Health Checks"
+        }
+      ],
+      "tags": [
+        "monitoring",
+        "health"
+      ]
+    },
+    {
+      "id": "sendgrid_api",
+      "type": "external",
+      "label": "SendGrid REST API",
+      "sublabel": "Email dispatch, webhooks, analytics",
+      "pos": [
+        1140,
+        90
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "tags": [
+        "external",
+        "saas"
+      ]
+    },
+    {
+      "id": "marketo_api",
+      "type": "external",
+      "label": "Marketo REST API",
+      "sublabel": "Lead sync, smart lists, campaigns",
+      "pos": [
+        1140,
+        190
+      ],
+      "size": [
+        170,
+        60
+      ],
+      "sources": [
+        {
+          "path": "marketing_os/core/marketo_client.py",
+          "line": 1,
+          "label": "Marketo Client"
+        }
+      ],
+      "tags": [
+        "external",
+        "saas"
+      ]
+    },
+    {
+      "id": "llm_provider",
+      "type": "external",
+      "label": "LLM Inference API",
+      "sublabel": "OpenAI / Google Gemini",
+      "pos": [
+        660,
+        -10
+      ],
+      "size": [
+        170,
+        55
+      ],
+      "tags": [
+        "external",
+        "ai"
+      ]
+    },
+    {
+      "id": "sqlite_postgres",
+      "type": "database",
+      "label": "PostgreSQL / SQLite",
+      "sublabel": "Persistent database storage",
+      "pos": [
+        1140,
+        310
+      ],
+      "size": [
+        170,
+        65
+      ],
+      "tags": [
+        "database",
+        "storage"
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "users",
+      "to": "chat_ui",
+      "label": "Accesses UI",
+      "protocol": "HTTP"
+    },
+    {
+      "from": "users",
+      "to": "web_server",
+      "label": "REST Requests",
+      "protocol": "HTTP"
+    },
+    {
+      "from": "users",
+      "to": "cli_utility",
+      "label": "Runs CLI",
+      "protocol": "CLI"
+    },
+    {
+      "from": "chat_ui",
+      "to": "web_server",
+      "label": "POST /chat/",
+      "protocol": "HTTP/JSON"
+    },
+    {
+      "from": "cli_utility",
+      "to": "web_server",
+      "label": "Invokes commands",
+      "protocol": "In-process"
+    },
+    {
+      "from": "web_server",
+      "to": "mcp_router",
+      "label": "POST /mcp",
+      "protocol": "MCP Protocol"
+    },
+    {
+      "from": "web_server",
+      "to": "chat_agent",
+      "label": "Dispatches /chat",
+      "protocol": "In-process"
+    },
+    {
+      "from": "web_server",
+      "to": "health_monitor",
+      "label": "Queries /health",
+      "protocol": "Internal"
+    },
+    {
+      "from": "web_server",
+      "to": "sendgrid_events",
+      "label": "POST /sendgrid/webhook",
+      "protocol": "Webhook"
+    },
+    {
+      "from": "chat_agent",
+      "to": "intent_classifier",
+      "label": "Classifies Intent",
+      "protocol": "In-process"
+    },
+    {
+      "from": "chat_agent",
+      "to": "llm_provider",
+      "label": "Prompt & Completion",
+      "protocol": "HTTPS API"
+    },
+    {
+      "from": "chat_agent",
+      "to": "tools",
+      "label": "Dispatches tool call",
+      "protocol": "In-process"
+    },
+    {
+      "from": "chat_agent",
+      "to": "event_repo",
+      "label": "Queries email stats",
+      "protocol": "In-process"
+    },
+    {
+      "from": "mcp_router",
+      "to": "tools",
+      "label": "Executes MCP tool",
+      "protocol": "In-process"
+    },
+    {
+      "from": "tools",
+      "to": "sendgrid_api",
+      "label": "Send emails & get stats",
+      "protocol": "HTTPS REST"
+    },
+    {
+      "from": "tools",
+      "to": "marketo_api",
+      "label": "Sync leads & campaigns",
+      "protocol": "HTTPS REST"
+    },
+    {
+      "from": "sendgrid_events",
+      "to": "event_repo",
+      "label": "Ingests event batch",
+      "protocol": "ORM"
+    },
+    {
+      "from": "event_repo",
+      "to": "db_models",
+      "label": "Query & Insert",
+      "protocol": "SQLAlchemy"
+    },
+    {
+      "from": "db_models",
+      "to": "sqlite_postgres",
+      "label": "SQL Transactions",
+      "protocol": "PostgreSQL / SQLite"
+    },
+    {
+      "from": "health_monitor",
+      "to": "sqlite_postgres",
+      "label": "Connection check",
+      "protocol": "Ping / Query"
+    }
+  ]
+};
+    let currentTheme = document.documentElement.getAttribute('data-theme') || 'dark';
+
+    function toggleTheme() {
+      currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', currentTheme);
+      localStorage.setItem('archify-theme', currentTheme);
+    }
+
+    function selectNode(nodeId) {
+      const node = IR_DATA.components.find(c => c.id === nodeId);
+      if (!node) return;
+
+      const drawer = document.getElementById('drawer');
+      const title = document.getElementById('drawerTitle');
+      const content = document.getElementById('drawerContent');
+
+      title.textContent = node.label;
+      let html = `<p style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${node.sublabel || ''}</p>`;
+      html += `<p style="font-size:11px; font-weight:600; text-transform:uppercase; color:var(--text-dim); margin-top:8px;">Type: ${node.type}</p>`;
+      
+      if (node.sources && node.sources.length) {
+        html += `<p style="font-size:12px; font-weight:600; margin-top:12px;">Verified Source Evidence:</p>`;
+        html += `<ul class="source-list">`;
+        node.sources.forEach(s => {
+          html += `<li class="source-item"><strong>${s.path}</strong>:L${s.line}<br><span style="color:var(--text-muted);">${s.label}</span></li>`;
+        });
+        html += `</ul>`;
+      }
+
+      const outEdges = IR_DATA.connections.filter(c => c.from === nodeId);
+      if (outEdges.length) {
+        html += `<p style="font-size:12px; font-weight:600; margin-top:12px;">Outgoing Calls (${outEdges.length}):</p>`;
+        html += `<ul class="source-list">`;
+        outEdges.forEach(e => {
+          html += `<li class="source-item">→ ${e.to} <span style="color:var(--accent);">[${e.protocol || 'call'}]</span>: ${e.label}</li>`;
+        });
+        html += `</ul>`;
+      }
+
+      drawer.classList.add('visible');
+      content.innerHTML = html;
+      highlightNode(nodeId);
+    }
+
+    function highlightNode(nodeId) {
+      document.querySelectorAll('.edge').forEach(e => e.classList.remove('active'));
+      document.querySelectorAll('.edge-container').forEach(c => {
+        if (c.dataset.from === nodeId || c.dataset.to === nodeId) {
+          const line = c.querySelector('.edge');
+          if (line) {
+            line.classList.add('active');
+            line.setAttribute('marker-end', 'url(#arrowhead-active)');
+          }
+        } else {
+          const line = c.querySelector('.edge');
+          if (line) line.setAttribute('marker-end', 'url(#arrowhead)');
+        }
+      });
+    }
+
+    function closeDrawer() {
+      document.getElementById('drawer').classList.remove('visible');
+      document.querySelectorAll('.edge').forEach(e => {
+        e.classList.remove('active');
+        e.setAttribute('marker-end', 'url(#arrowhead)');
+      });
+    }
+
+    const svg = document.getElementById('diagram-canvas');
+    let viewBox = { x: -20, y: -70, w: 1390, h: 600 };
+    const initialViewBox = { ...viewBox };
+    let isPanning = false;
+    let startPoint = { x: 0, y: 0 };
+
+    const viewport = document.getElementById('viewport');
+    viewport.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.node') || e.target.closest('#drawer')) return;
+      isPanning = true;
+      startPoint = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!isPanning) return;
+      const dx = (e.clientX - startPoint.x) * (viewBox.w / viewport.clientWidth);
+      const dy = (e.clientY - startPoint.y) * (viewBox.h / viewport.clientHeight);
+      viewBox.x -= dx;
+      viewBox.y -= dy;
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+      startPoint = { x: e.clientX, y: e.clientY };
+    });
+
+    window.addEventListener('mouseup', () => { isPanning = false; });
+
+    viewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const scale = e.deltaY > 0 ? 1.1 : 0.9;
+      viewBox.w *= scale;
+      viewBox.h *= scale;
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }, { passive: false });
+
+    function resetZoom() {
+      viewBox = { ...initialViewBox };
+      svg.setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
+    }
+
+    function exportSvg() {
+      const serializer = new XMLSerializer();
+      const source = serializer.serializeToString(svg);
+      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'marketing_os_architecture.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('viewSelect').addEventListener('change', (e) => {
+      const selectedView = IR_DATA.meta.views.find(v => v.id === e.target.value);
+      if (!selectedView) return;
+      
+      document.querySelectorAll('.node').forEach(n => {
+        const id = n.dataset.id;
+        if (selectedView.focus.includes(id)) {
+          n.style.opacity = '1';
+        } else {
+          n.style.opacity = '0.2';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

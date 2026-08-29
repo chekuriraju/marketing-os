@@ -2,6 +2,9 @@
 
 This document is automatically generated and updated by `scripts/generate_c4_diagram.py`.
 
+> [!TIP]
+> For an interactive visual architecture map with source-code tracing, see [Archify Architecture](ARCHIFY.md) and open [`archify.html`](archify.html).
+
 ---
 
 ## 1. System Context Diagram (Level 1)

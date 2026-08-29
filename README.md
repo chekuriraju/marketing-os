@@ -11,6 +11,7 @@ Unified MCP server for SendGrid + Marketo with persistent database storage and A
 - **MCP Server**: Model Context Protocol for AI agent integration
 - **Health Monitoring**: Comprehensive health checks for all components
 - **Architecture & C4 Diagrams**: Auto-updating interactive C4 diagrams in [`docs/architecture/C4_DIAGRAMS.md`](docs/architecture/C4_DIAGRAMS.md)
+- **Archify Architecture & Diagrams**: Auto-updating interactive visual architecture in [`docs/architecture/ARCHIFY.md`](docs/architecture/ARCHIFY.md) and [`docs/architecture/archify.html`](docs/architecture/archify.html)
 
 ## Quick Start
 
@@ -201,6 +202,21 @@ curl -X POST http://localhost:4000/mcp \
 ```json
 {"status": "error", "message": "SENDGRID_API_KEY not set"}
 ```
+
+## System Architecture & Diagrams
+
+Marketing OS maintains two automated, continuously synchronized architecture visualization models:
+
+1. **Archify Interactive Architecture**:
+   - Comprehensive interactive diagram with dark/light themes, zoom/pan navigation, source code traceability, and route inspection.
+   - **Interactive HTML Viewer**: [`docs/architecture/archify.html`](docs/architecture/archify.html)
+   - **Architecture Reference Doc**: [`docs/architecture/ARCHIFY.md`](docs/architecture/ARCHIFY.md)
+   - **Typed IR Specification**: [`docs/architecture/marketing_os.architecture.json`](docs/architecture/marketing_os.architecture.json)
+   - Auto-updated by `.github/workflows/archify-diagram.yml`
+
+2. **C4 Architecture Diagrams**:
+   - System Context (Level 1), Container (Level 2), and Component (Level 3) Mermaid diagrams in [`docs/architecture/C4_DIAGRAMS.md`](docs/architecture/C4_DIAGRAMS.md).
+   - Auto-updated by `.github/workflows/c4-diagram.yml`
 
 ## Deployment
 
