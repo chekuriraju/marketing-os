@@ -28,10 +28,14 @@ jobs:
         with:
           python-version: '3.10'
 
+      - name: Install dependencies
+        run: pip install -e .
+
       - name: Generate C4 Architecture Diagram
         run: python scripts/generate_c4_diagram.py
 
       - name: Commit and Push if changed
+        if: github.event_name != 'pull_request'
         run: |
           git config --local user.email "action@github.com"
           git config --local user.name "GitHub Action"

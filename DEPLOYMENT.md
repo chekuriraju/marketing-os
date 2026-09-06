@@ -67,8 +67,14 @@ The `render.yaml` file includes:
 ```bash
 SENDGRID_API_KEY=your_sendgrid_api_key
 SENDGRID_FROM_EMAIL=noreply@yourdomain.com
-DATABASE_URL=sqlite:///./marketing_os.db
+DATABASE_URL=postgresql://user:password@host:5432/marketing_os
 ```
+
+### Production Database (Render PostgreSQL)
+1. In Render dashboard → New → PostgreSQL → create a database named `marketing-os-db`
+2. Copy the "Internal Database URL" from the database page
+3. Set it as DATABASE_URL in the marketing-os web service environment variables
+4. On first deploy, Alembic runs automatically via the lifespan handler
 
 ### Optional for Marketo Integration:
 ```bash
@@ -134,6 +140,32 @@ Content-Type: application/json
 ```bash
 curl https://your-app-name.onrender.com/health/detailed
 ```
+
+## Rollback Procedure
+
+### Via Git (recommended)
+```bash
+# Find the last good commit
+git log --oneline -10
+# Revert the bad commit (creates a new revert commit, safe for CI)
+git revert <bad-commit-sha> --no-edit
+git push origin main
+# Render auto-deploys the revert within ~2-3 minutes
+```
+
+### Via Render Dashboard
+1. Go to https://dashboard.render.com
+2. Navigate to your service → "Deploys" tab
+3. Find the last successful deploy
+4. Click "..." → "Rollback to this deploy"
+
+### Health Check After Rollback
+```bash
+curl https://marketing-chat-ui.onrender.com/health/detailed | python3 -m json.tool
+```
+
+### Deploy History
+All deployments are visible in the Render dashboard under "Deploys". Each deploy links to the Git commit SHA. For a full change history, see CHANGELOG.md.
 
 ## Next Steps
 

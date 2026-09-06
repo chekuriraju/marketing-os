@@ -3,12 +3,15 @@ import logging
 from pathlib import Path
 from typing import Optional, List, Dict, Any
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, Request, HTTPException, Query
+from fastapi import FastAPI, Request, HTTPException, Query, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 import time
+import threading
+from collections import defaultdict
 
 from . import logging_config
+from .auth import require_api_key
 from .core.mcp_router import router, registry
 from .tools import register_all_tools
 from .tools.sendgrid_email import get_event_manager
@@ -30,6 +33,14 @@ from .models import (
 logging_config.setup_logging()
 
 logger = logging.getLogger(__name__)
+
+# In-process metrics store
+_metrics: dict = {
+    "requests_total": defaultdict(int),       # key: "METHOD /path STATUS"
+    "request_duration_ms": defaultdict(list),  # key: "/path" -> [ms, ...]
+    "start_time": time.time(),
+}
+_metrics_lock = threading.Lock()
 
 # Setup Sentry Application Monitoring
 sentry_dsn = os.environ.get("SENTRY_DSN")
@@ -150,9 +161,9 @@ app.add_middleware(
 async def log_requests(request: Request, call_next):
     """Log all API requests with timing information."""
     start_time = time.time()
-    
+
     response = await call_next(request)
-    
+
     duration_ms = (time.time() - start_time) * 1000
     logging_config.log_api_request(
         method=request.method,
@@ -160,7 +171,12 @@ async def log_requests(request: Request, call_next):
         status_code=response.status_code,
         duration_ms=duration_ms
     )
-    
+
+    with _metrics_lock:
+        key = f"{request.method} {request.url.path} {response.status_code}"
+        _metrics["requests_total"][key] += 1
+        _metrics["request_duration_ms"][request.url.path].append(duration_ms)
+
     return response
 
 @app.get("/", tags=["General"])
@@ -406,6 +422,26 @@ def serve_archify_diagram():
         status_code=404
     )
 
+@app.get("/metrics", tags=["Monitoring"], summary="Application runtime metrics")
+def get_metrics():
+    """Expose in-process counters: request counts, latency summaries, uptime."""
+    with _metrics_lock:
+        latency = {}
+        for path, ms_list in _metrics["request_duration_ms"].items():
+            if ms_list:
+                s = sorted(ms_list)
+                latency[path] = {
+                    "count": len(s),
+                    "avg_ms": round(sum(s) / len(s), 2),
+                    "p50_ms": round(s[len(s) // 2], 2),
+                    "p99_ms": round(s[min(int(len(s) * 0.99), len(s) - 1)], 2),
+                }
+        return {
+            "uptime_seconds": round(time.time() - _metrics["start_time"], 1),
+            "requests_total": dict(_metrics["requests_total"]),
+            "latency_by_path": latency,
+        }
+
 @app.get("/health", tags=["Health"])
 def health():
     """Basic health check endpoint."""
@@ -422,9 +458,9 @@ def detailed_health():
     summary="Receive SendGrid event webhook",
     description="""
     Receives and processes SendGrid event webhooks in real-time.
-    
+
     This endpoint should be configured in your SendGrid account under Settings > Mail Settings > Event Webhook.
-    
+
     **Example Webhook Payload:**
     ```json
     [
@@ -437,7 +473,7 @@ def detailed_health():
       }
     ]
     ```
-    
+
     **Supported Event Types:**
     - processed, delivered, open, click, bounce, dropped
     - spam_report, unsubscribe, group_resubscribe, group_unsubscribe
@@ -446,7 +482,8 @@ def detailed_health():
         200: {"description": "Events processed successfully"},
         400: {"description": "Invalid payload format"},
         500: {"description": "Server error"}
-    }
+    },
+    dependencies=[Depends(require_api_key)],
 )
 async def sendgrid_webhook(
     request: Request,
@@ -704,10 +741,10 @@ async def export_sendgrid_events(event_type: Optional[str] = Query(None, descrip
     summary="Clear stored events",
     description="""
     Clear all stored SendGrid events or events of a specific type.
-    
+
     **Query Parameters:**
     - `event_type`: Optional - only clear events of this type (e.g., 'bounce')
-    
+
     **Example:**
     - `DELETE /sendgrid/events` - Clear all events
     - `DELETE /sendgrid/events?event_type=bounce` - Clear only bounce events
@@ -715,7 +752,8 @@ async def export_sendgrid_events(event_type: Optional[str] = Query(None, descrip
     responses={
         200: {"description": "Events cleared successfully"},
         500: {"description": "Server error"}
-    }
+    },
+    dependencies=[Depends(require_api_key)],
 )
 async def clear_sendgrid_events(
     event_type: Optional[str] = Query(None, description="Optional: only clear events of this type")

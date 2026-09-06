@@ -1,0 +1,16 @@
+.venv/
+venv/
+.git/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+marketing_os.db
+.env
+.env.*
+.pytest_cache/
+.ua/
+.claude/
+.devin/

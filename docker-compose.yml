@@ -8,7 +8,7 @@ services:
     environment:
       POSTGRES_DB: glitchtip
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: glitchtippassword
+      POSTGRES_PASSWORD: ${GLITCHTIP_DB_PASSWORD:-glitchtippassword}
     volumes:
       - glitchtip-db-data:/var/lib/postgresql/data
     restart: unless-stopped
@@ -24,8 +24,8 @@ services:
     ports:
       - "8000:8000"
     environment:
-      DATABASE_URL: postgres://postgres:glitchtippassword@glitchtip-db:5432/glitchtip
-      SECRET_KEY: "change_this_to_a_random_secret_key_in_production"
+      DATABASE_URL: postgres://postgres:${GLITCHTIP_DB_PASSWORD:-glitchtippassword}@glitchtip-db:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-change_this_in_production}
       ENABLE_USER_REGISTRATION: "true"
       PORT: 8000
       REDIS_URL: redis://glitchtip-redis:6379/0
@@ -39,8 +39,8 @@ services:
     container_name: glitchtip-worker
     command: ./manage.py runworker
     environment:
-      DATABASE_URL: postgres://postgres:glitchtippassword@glitchtip-db:5432/glitchtip
-      SECRET_KEY: "change_this_to_a_random_secret_key_in_production"
+      DATABASE_URL: postgres://postgres:${GLITCHTIP_DB_PASSWORD:-glitchtippassword}@glitchtip-db:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET_KEY:-change_this_in_production}
       ENABLE_USER_REGISTRATION: "true"
       REDIS_URL: redis://glitchtip-redis:6379/0
     depends_on:
@@ -56,7 +56,7 @@ services:
       - "4000:4000"
     environment:
       - APP_ENV=development
-      - SENTRY_DSN=http://c3c4f5c2d85b41788bbfc4b4ec411f86@glitchtip:8000/6
+      - SENTRY_DSN=${SENTRY_DSN:-}
     depends_on:
       - glitchtip
     restart: unless-stopped

@@ -1,9 +1,10 @@
 from typing import Any, Dict, Optional, List
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 import logging
 
 from .tool_registry import ToolRegistry
+from ..auth import require_api_key
 from .. import logging_config
 
 logger = logging.getLogger(__name__)
@@ -55,13 +56,13 @@ registry = ToolRegistry()
     summary="Model Context Protocol endpoint",
     description="""
     Main MCP endpoint for tool listing and execution.
-    
+
     **Request Types:**
     1. **list_tools**: Get available tools and their specifications
        ```json
        {"type": "list_tools"}
        ```
-    
+
     2. **call_tool**: Execute a specific tool
        ```json
        {
@@ -75,7 +76,7 @@ registry = ToolRegistry()
          }
        }
        ```
-    
+
     **Available SendGrid Tools:**
     - `sendgrid_send_email`: Send emails via SendGrid
     - `sendgrid_get_email_activity`: Query email activity
@@ -86,7 +87,7 @@ registry = ToolRegistry()
     - `sendgrid_get_events_by_email`: Get events for specific email
     - `sendgrid_get_event_stats`: Get event statistics
     - `sendgrid_clear_events`: Clear stored events
-    
+
     **Available Marketo Tools:**
     - `marketo_get_forms`: List forms
     - `marketo_get_form_by_id`: Get form by ID
@@ -118,7 +119,8 @@ registry = ToolRegistry()
         200: {"description": "MCP request processed successfully"},
         400: {"description": "Invalid MCP request"},
         500: {"description": "Server error"}
-    }
+    },
+    dependencies=[Depends(require_api_key)],
 )
 async def mcp_handler(body: MCPRequest):
     """

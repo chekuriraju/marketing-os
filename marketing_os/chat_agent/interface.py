@@ -1,11 +1,12 @@
 """FastAPI interface for the chat agent."""
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel, Field
 from typing import Optional, Dict, Any
 import logging
 
 from .agent import get_chat_agent
+from ..auth import require_api_key
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ class ChatResponse(BaseModel):
         }
 
 
-@router.post("/", response_model=ChatResponse)
+@router.post("/", response_model=ChatResponse, dependencies=[Depends(require_api_key)])
 async def chat_endpoint(request: ChatRequest) -> ChatResponse:
     """
     Process a natural language marketing request.
