@@ -244,18 +244,22 @@ class ChatAgent:
                     "data": {"activity": result, "count": len(result)},
                 }
             elif isinstance(result, dict):
-                if result.get("status") == "success":
-                    return {
-                        "status": "success",
-                        "message": "Here is your recent email activity:",
-                        "data": result,
-                    }
-                else:
+                # SendGrid's /messages endpoint returns {"messages": [...]} on success
+                # with no top-level "status" field. _sendgrid_request raises on HTTP
+                # errors, so if we got a dict back, treat it as success. Only flag an
+                # error if the dict explicitly carries status="error".
+                if result.get("status") == "error":
                     return {
                         "status": "error",
                         "message": f"Couldn't retrieve email activity: {result.get('message', 'Unknown error')}",
                         "data": result,
                     }
+                messages = result.get("messages", [])
+                return {
+                    "status": "success",
+                    "message": f"Here is your recent email activity ({len(messages)} events):",
+                    "data": {"activity": messages, "count": len(messages), "raw": result},
+                }
             else:
                 return {
                     "message": "Email activity retrieved but format is unexpected",
