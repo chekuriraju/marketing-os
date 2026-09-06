@@ -239,19 +239,22 @@ class ChatAgent:
             # Handle different response types from SendGrid
             if isinstance(result, list):
                 return {
+                    "status": "success",
                     "message": f"Here is your recent email activity ({len(result)} events):",
-                    "data": {"activity": result, "count": len(result)}
+                    "data": {"activity": result, "count": len(result)},
                 }
             elif isinstance(result, dict):
                 if result.get("status") == "success":
                     return {
+                        "status": "success",
                         "message": "Here is your recent email activity:",
-                        "data": result
-                }
+                        "data": result,
+                    }
                 else:
                     return {
+                        "status": "error",
                         "message": f"Couldn't retrieve email activity: {result.get('message', 'Unknown error')}",
-                        "data": result
+                        "data": result,
                     }
             else:
                 return {
