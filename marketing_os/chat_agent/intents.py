@@ -119,6 +119,18 @@ class IntentRecognizer:
                     "param_mapping": {"email": 2}
                 },
                 {
+                    "pattern": r"(get|find|show).*lead.*with\s+email\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
+                    "params": ["email"],
+                    "confidence": 0.95,
+                    "param_mapping": {"email": 2}
+                },
+                {
+                    "pattern": r"(get|find|show).*lead.*with\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
+                    "params": ["email"],
+                    "confidence": 0.95,
+                    "param_mapping": {"email": 2}
+                },
+                {
                     "pattern": r"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}).*lead",
                     "params": ["email"],
                     "confidence": 0.9,
@@ -165,6 +177,12 @@ class IntentRecognizer:
             IntentType.GET_EVENTS: [
                 {
                     "pattern": r"(get|show|fetch).*event.*for\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
+                    "params": ["email"],
+                    "confidence": 0.95,
+                    "param_mapping": {"email": 2}
+                },
+                {
+                    "pattern": r"(get|show|fetch).*event.*with\s+email\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
                     "params": ["email"],
                     "confidence": 0.95,
                     "param_mapping": {"email": 2}
@@ -259,10 +277,10 @@ class IntentRecognizer:
             "Send email: 'Send email to user@example.com with subject Welcome'",
             "Get email stats: 'Show email statistics' or 'Get SendGrid stats'",
             "Get email activity: 'Show email activity' or 'Show email activity for user@example.com'",
-            "Get lead: 'Find lead with email user@example.com'",
+            "Get lead: 'Find lead for user@example.com' or 'Find lead with email user@example.com'",
             "Create lead: 'Create lead for user@example.com'",
             "Get campaigns: 'List all campaigns'",
-            "Get events: 'Show email events' or 'Get events for rajusocial123@gmail.com'",
+            "Get events: 'Show email events' or 'Get events for user@example.com' or 'Get events with email user@example.com'",
             "Get event stats: 'Show event statistics'",
             "Help: 'What can you do?' or 'Help'",
             "Status: 'Status check' or 'How are you?'"
