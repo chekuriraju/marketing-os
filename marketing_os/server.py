@@ -330,12 +330,30 @@ def serve_chat_interface():
                 }
             }
             
-            // Handle activity
+            // Handle activity (SendGrid email activity: list of message dicts)
             if (result.activity) {
                 formatted += '<br><br><strong>Email Activity (' + result.count + '):</strong><br>';
                 result.activity.slice(0, 5).forEach(activity => {
-                    formatted += '• ' + JSON.stringify(activity).substring(0, 100) + '...<br>';
+                    const time = activity.last_event_time || activity.last_eventTime || '';
+                    const timeStr = time ? new Date(time).toLocaleString() : 'unknown time';
+                    const subject = activity.subject || '(no subject)';
+                    const toEmail = activity.to_email || '';
+                    const status = activity.status || '';
+                    const opens = activity.opens_count !== undefined ? activity.opens_count : null;
+                    const clicks = activity.clicks_count !== undefined ? activity.clicks_count : null;
+                    let line = '• ' + subject + ' — ' + status + ' — ' + timeStr;
+                    if (toEmail) line += ' — to: ' + toEmail;
+                    if (opens !== null || clicks !== null) {
+                        const eng = [];
+                        if (opens !== null) eng.push(opens + ' open' + (opens === 1 ? '' : 's'));
+                        if (clicks !== null) eng.push(clicks + ' click' + (clicks === 1 ? '' : 's'));
+                        line += ' (' + eng.join(', ') + ')';
+                    }
+                    formatted += line + '<br>';
                 });
+                if (result.count > 5) {
+                    formatted += '... and ' + (result.count - 5) + ' more<br>';
+                }
             }
 
             // Handle notes
