@@ -38,13 +38,13 @@ Open the standalone interactive viewer locally:
 |:---|:---|:---|
 | `GET` | `/` | [`marketing_os/server.py:L182`](marketing_os/server.py#L182) |
 | `GET` | `/chat` | [`marketing_os/server.py:L187`](marketing_os/server.py#L187) |
-| `GET` | `/ui` | [`marketing_os/server.py:L413`](marketing_os/server.py#L413) |
-| `GET` | `/archify.html` | [`marketing_os/server.py:L419`](marketing_os/server.py#L419) |
-| `GET` | `/architecture` | [`marketing_os/server.py:L420`](marketing_os/server.py#L420) |
-| `GET` | `/metrics` | [`marketing_os/server.py:L431`](marketing_os/server.py#L431) |
-| `GET` | `/health` | [`marketing_os/server.py:L451`](marketing_os/server.py#L451) |
-| `GET` | `/health/detailed` | [`marketing_os/server.py:L456`](marketing_os/server.py#L456) |
-| `GET` | `/sentry-debug` | [`marketing_os/server.py:L823`](marketing_os/server.py#L823) |
+| `GET` | `/ui` | [`marketing_os/server.py:L431`](marketing_os/server.py#L431) |
+| `GET` | `/archify.html` | [`marketing_os/server.py:L437`](marketing_os/server.py#L437) |
+| `GET` | `/architecture` | [`marketing_os/server.py:L438`](marketing_os/server.py#L438) |
+| `GET` | `/metrics` | [`marketing_os/server.py:L449`](marketing_os/server.py#L449) |
+| `GET` | `/health` | [`marketing_os/server.py:L469`](marketing_os/server.py#L469) |
+| `GET` | `/health/detailed` | [`marketing_os/server.py:L474`](marketing_os/server.py#L474) |
+| `GET` | `/sentry-debug` | [`marketing_os/server.py:L841`](marketing_os/server.py#L841) |
 
 ### 5. Persistent Data Layer (ORM Models)
 | Model Name | Source Reference |
@@ -65,4 +65,4 @@ Whenever changes are pushed to `main` or pull requests are opened:
 4. Any changes are automatically committed and pushed back into the branch with `[skip ci]`.
 
 ---
-*Last synchronized on: 2026-09-06 21:19:28 UTC*
+*Last synchronized on: 2026-09-06 21:23:35 UTC*
