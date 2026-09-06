@@ -227,7 +227,7 @@ class ChatAgent:
             # Otherwise, get recent activity without email filter
             email = params.get("email")
             if email:
-                query = f"to_email={email}"
+                query = f'to_email="{email}"'
             else:
                 query = ""  # Empty query to get all recent messages
 
