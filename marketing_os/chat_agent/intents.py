@@ -89,6 +89,18 @@ class IntentRecognizer:
             ],
             IntentType.GET_EMAIL_ACTIVITY: [
                 {
+                    "pattern": r"(get|show|fetch).*email.*activ.*for\s*([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})",
+                    "params": ["email"],
+                    "confidence": 0.95,
+                    "param_mapping": {"email": 2}
+                },
+                {
+                    "pattern": r"([a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}).*email.*activ",
+                    "params": ["email"],
+                    "confidence": 0.9,
+                    "param_mapping": {"email": 1}
+                },
+                {
                     "pattern": r"(get|show|fetch).*email.*activ",
                     "params": [],
                     "confidence": 0.9
@@ -246,7 +258,7 @@ class IntentRecognizer:
         return [
             "Send email: 'Send email to user@example.com with subject Welcome'",
             "Get email stats: 'Show email statistics' or 'Get SendGrid stats'",
-            "Get email activity: 'Show email activity for user@example.com'",
+            "Get email activity: 'Show email activity' or 'Show email activity for user@example.com'",
             "Get lead: 'Find lead with email user@example.com'",
             "Create lead: 'Create lead for user@example.com'",
             "Get campaigns: 'List all campaigns'",

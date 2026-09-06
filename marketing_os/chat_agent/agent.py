@@ -230,11 +230,19 @@ class ChatAgent:
     def _get_email_activity(self, params: Dict[str, Any]) -> Dict[str, Any]:
         """Get SendGrid email activity."""
         try:
+            # If email parameter is provided, query for that specific email
+            # Otherwise, get recent activity without email filter
+            email = params.get("email")
+            if email:
+                query = f"to_email={email}"
+            else:
+                query = ""  # Empty query to get all recent messages
+
             result = sendgrid_get_email_activity({
-                "query": "email=*",
+                "query": query,
                 "limit": 10
             })
-            
+
             # Handle different response types from SendGrid
             if isinstance(result, list):
                 return {
@@ -246,7 +254,7 @@ class ChatAgent:
                     return {
                         "message": "Here is your recent email activity:",
                         "data": result
-                    }
+                }
                 else:
                     return {
                         "message": f"Couldn't retrieve email activity: {result.get('message', 'Unknown error')}",
