@@ -258,7 +258,12 @@ def serve_chat_interface():
                     formatted += '• ' + intent + '<br>';
                 });
             }
-            
+
+            // Handle total_count for SendGrid stats (show before stats for better UX)
+            if (result.total_count !== undefined) {
+                formatted += '<br><strong>Total available: ' + result.total_count + ' data points</strong><br>';
+            }
+
             // Handle statistics (both nested and direct formats)
             if (result.stats) {
                 formatted += '<br><br><strong>Statistics:</strong><br>';
@@ -273,6 +278,16 @@ def serve_chat_interface():
                 }
                 if (Array.isArray(result.stats)) {
                     formatted += 'Data points: ' + result.stats.length + '<br>';
+                    // Show first few data points
+                    if (result.stats.length > 0) {
+                        formatted += '<br><strong>Sample data:</strong><br>';
+                        result.stats.slice(0, 3).forEach((point, idx) => {
+                            formatted += `  ${idx + 1}. ` + JSON.stringify(point).substring(0, 100) + '...<br>';
+                        });
+                        if (result.stats.length > 3) {
+                            formatted += `  ... and ${result.stats.length - 3} more data points<br>`;
+                        }
+                    }
                 }
             } else if (result.total_events !== undefined) {
                 // Handle direct event stats format
@@ -322,14 +337,10 @@ def serve_chat_interface():
                     formatted += '• ' + JSON.stringify(activity).substring(0, 100) + '...<br>';
                 });
             }
-            
-            // Handle email stats with download URL
-            if (result.download_url) {
-                const preview = result.preview_count ? result.preview_count : null;
-                formatted += '<br><br>Full dataset available for download: <a href="' + result.download_url + '" target="_blank">Download CSV</a>';
-                if (preview) {
-                    formatted += ' (showing preview of ' + preview + ' items)';
-                }
+
+            // Handle notes
+            if (result.note) {
+                formatted += '<br><br><em>Note: ' + result.note + '</em>';
             }
             
             // Handle suppressions
@@ -345,11 +356,6 @@ def serve_chat_interface():
                 formatted += '<br><br><strong>Lead Information:</strong><br>';
                 formatted += 'Email: ' + result.email + '<br>';
                 formatted += 'Note: ' + result.note + '<br>';
-            }
-            
-            // Handle campaign information
-            if (result.note) {
-                formatted += '<br><br><strong>Note:</strong> ' + result.note + '<br>';
             }
             
             return formatted;
