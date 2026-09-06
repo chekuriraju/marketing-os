@@ -64,7 +64,7 @@ Internal application components inside the FastAPI Web & MCP Server.
 C4Component
     title Component Diagram for Marketing OS Application
     Container_Boundary(c2, "FastAPI Application") {
-        Component(server, "Server Routes", "FastAPI (`server.py`)", "GET /, GET /chat, GET /ui, GET /archify.html, GET /architecture, GET /health")
+        Component(server, "Server Routes", "FastAPI (`server.py`)", "GET /, GET /chat, GET /ui, GET /archify.html, GET /architecture, GET /metrics")
         Component(chat_engine, "Chat Engine", "Python (`chat_agent/`)", "Intent Parser & Router")
         Component(tools, "Integration Tools", "Python (`tools/`)", "marketo_tools, sendgrid_email")
         Component(data_layer, "Data Layer", "SQLAlchemy (`models/`)", "SendGridEmailRequest, SendGridEmailActivityRequest, SendGridStatsRequest, SendGridSuppressionRequest, SendGridContactsRequest, SendGridEvent")
