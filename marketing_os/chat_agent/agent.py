@@ -154,8 +154,6 @@ class ChatAgent:
         so the UI can offer a direct download instead of embedding the full payload.
         """
         try:
-            download_url = "/sendgrid/events/export"
-
             # Prefer local event stats (fast, no network)
             try:
                 local_stats = self.event_manager.get_event_stats()
@@ -166,11 +164,10 @@ class ChatAgent:
                 total = local_stats.get("total_events", 0)
                 data = {"stats": local_stats}
                 if total > 50:
-                    data["download_url"] = download_url
-                    data["preview_count"] = 50
-                    message = f"Here are your email statistics (showing summary). Full dataset available for download ({total} events)."
+                    data["note"] = f"Showing summary of {total} stored webhook events. Use 'Get events' command to see individual events."
+                    message = f"Here are your email statistics ({total} total events):"
                 else:
-                    message = "Here are your email statistics (based on stored events):"
+                    message = "Here are your email statistics (based on stored webhook events):"
                 return {"message": message, "data": data}
 
             # No local events available, call SendGrid but limit results to keep responses small
@@ -187,8 +184,7 @@ class ChatAgent:
                 truncated = result[:50]
                 data = {"stats": truncated, "total_count": len(result)}
                 if len(result) > 50:
-                    data["download_url"] = download_url
-                    data["preview_count"] = len(truncated)
+                    data["note"] = f"Showing first {len(truncated)} of {len(result)} data points from SendGrid API"
                 return {
                     "message": f"Here are your email statistics ({len(result)} data points, showing first {len(truncated)}):",
                     "data": data
@@ -201,16 +197,13 @@ class ChatAgent:
                         truncated = stats[:50]
                         data = {"stats": truncated, "total_count": len(stats)}
                         if len(stats) > 50:
-                            data["download_url"] = download_url
-                            data["preview_count"] = len(truncated)
+                            data["note"] = f"Showing first {len(truncated)} of {len(stats)} data points from SendGrid API"
                         return {
                             "message": f"Here are your email statistics ({len(stats)} data points, showing first {len(truncated)}):",
                             "data": data
                         }
-                    # If stats isn't a list, include the response as-is but add download link just in case
-                    result_data = dict(result)
-                    result_data.setdefault("download_url", download_url)
-                    return {"message": "Here are your email statistics:", "data": result_data}
+                    # If stats isn't a list, include the response as-is
+                    return {"message": "Here are your email statistics:", "data": result}
                 else:
                     return {
                         "message": f"Couldn't retrieve email stats: {result.get('message', 'Unknown error')}",
